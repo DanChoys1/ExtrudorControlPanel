@@ -1,0 +1,29 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      // Read-only: compact parsing of Unity .prefab / .unity / .asset YAML.
+      // Local fork of https://github.com/luckynee/unity-prefab-parser-mcp (archived),
+      // patches documented in Tools/unity-prefab-parser-mcp/LOCAL-FORK-NOTES.md.
+      // `node` is referenced by absolute path because the OpenCode service was started
+      // before Node.js was added to PATH.
+      "unity-parser": {
+        "type": "local",
+        "command": [
+          "C:/Users/Admin/AppData/Local/Programs/nodejs/node.exe",
+          "D:/Projects/ExtrudorControlPanel/Tools/unity-prefab-parser-mcp/dist/index.js"
+        ],
+        "cwd": "D:/Projects/ExtrudorControlPanel/Unity/ExtrudorControlPanel",
+        "protocol": "legacy"
+      },
+      // Read + write through the open Unity Editor (MCP for Unity v10, HTTP transport).
+      // Requires the "Window > MCP for Unity" bridge to be running in the Editor;
+      // enable "Auto-Start on Editor Load" there so it comes up with the project.
+      "unityMCP": {
+        "type": "remote",
+        "url": "http://127.0.0.1:8080/mcp",
+        "oauth": false
+      }
+    }
+  }
+}
