@@ -23,24 +23,58 @@ namespace Program
 
         ////////// DIE //////////
         public FluxData fluxData = new FluxData();
-        public S_KG S_K = new S_KG();
+        public S_KG S_K = new S_KG { S = new SECTIONS[0] };
 
         ////////// Train //////////
         public Train train = new Train();
 
         ////////// QPTDual //////////
         public TypesDual.DATA_ dataDual = new TypesDual.DATA_();
-        public TypesDual.SECT[] sectDual = new TypesDual.SECT[3];
-        public TypesDual.SECT_a[] sect_aDual = new TypesDual.SECT_a[3];
-        public TypesDual.CYLINDER[] cylinderDual = new TypesDual.CYLINDER[3];
-        public TypesDual.VULCAN vulcanDual = new TypesDual.VULCAN();
+        public TypesDual.SECT[] sectDual = new TypesDual.SECT[0];
+        public TypesDual.SECT_a[] sect_aDual = new TypesDual.SECT_a[0];
+        public TypesDual.CYLINDER[] cylinderDual = new TypesDual.CYLINDER[0];
+        // VULCAN заполняется сразу в инициализаторе поля: CollectData создаёт
+        // new InitData(false), поэтому блок дефолтов конструктора не выполняется,
+        // а QPTDual.E_R_Fluent() читает E_R_int/t_eq_int безусловно.
+        public TypesDual.VULCAN vulcanDual = CreateDefaultVulcan();
         public TypesDual.DOP_DATA dop_dataDual = new TypesDual.DOP_DATA();
         public TypesDual.RESULT resDual;
 
         ////////// RectanDual //////////
         public TypesDual.FluxData datDual = new();
-        public TypesDual.S_KG s_kDual = new();
+        public TypesDual.S_KG s_kDual = new TypesDual.S_KG { S = new TypesDual.SECTIONS[0] };
         public TypesDual.RES_VUL resVulDual;
+
+        // Дефолтная таблица вулканизации для двухшнековой модели.
+        // Заполняется в инициализаторе поля, т.к. CollectData использует new InitData(false).
+        static TypesDual.VULCAN CreateDefaultVulcan()
+        {
+            var vulcan = new TypesDual.VULCAN();
+            vulcan.n_inter = 2;
+
+            vulcan.i_int = new int[21];
+            vulcan.i_int[0] = 0;
+            vulcan.i_int[1] = 1;
+            vulcan.i_int[2] = 2;
+            vulcan.i_int[3] = 3;
+            vulcan.i_int[4] = 4;
+
+            vulcan.t_eq_int = new double[21];
+            vulcan.t_eq_int[0] = 0;
+            vulcan.t_eq_int[1] = 40;
+            vulcan.t_eq_int[2] = 540;
+            vulcan.t_eq_int[3] = 81.6;
+            vulcan.t_eq_int[4] = 81.6;
+
+            vulcan.E_R_int = new double[21];
+            vulcan.E_R_int[0] = 0;
+            vulcan.E_R_int[1] = 9000;
+            vulcan.E_R_int[2] = 11000;
+            vulcan.E_R_int[3] = 8875;
+            vulcan.E_R_int[4] = 9750;
+
+            return vulcan;
+        }
 
         public InitData(bool isInit = true)
         {
@@ -478,29 +512,8 @@ namespace Program
             cylinderDual[2].q_int_k = 0;
             cylinderDual[2].dT_W_k = 0;
 
-            // vulcanDual
-            vulcanDual.n_inter = 2;
-
-            vulcanDual.i_int = new int[21];
-            vulcanDual.i_int[0] = 0;
-            vulcanDual.i_int[1] = 1;
-            vulcanDual.i_int[2] = 2;
-            vulcanDual.i_int[3] = 3;
-            vulcanDual.i_int[4] = 4;
-
-            vulcanDual.t_eq_int = new double[21];
-            vulcanDual.t_eq_int[0] = 0;
-            vulcanDual.t_eq_int[1] = 40;
-            vulcanDual.t_eq_int[2] = 540;
-            vulcanDual.t_eq_int[3] = 81.6;
-            vulcanDual.t_eq_int[4] = 81.6;
-
-            vulcanDual.E_R_int = new double[21];
-            vulcanDual.E_R_int[0] = 0;
-            vulcanDual.E_R_int[1] = 9000;
-            vulcanDual.E_R_int[2] = 11000;
-            vulcanDual.E_R_int[3] = 8875;
-            vulcanDual.E_R_int[4] = 9750;
+            // vulcanDual — значения задаются в инициализаторе поля (CreateDefaultVulcan),
+            // чтобы работали и при new InitData(false).
 
             // dop_dataDual
             dop_dataDual.k_V_air = 0;

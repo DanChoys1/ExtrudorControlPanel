@@ -1,20 +1,30 @@
 public class DropDownValue : Value
 {
     private DropDownControl ddc;
-    
+
     private void Awake()
     {
-        ddc = GetComponentInChildren<DropDownControl>();
+        EnsureInit();
+    }
+
+    private void EnsureInit()
+    {
+        if (ddc == null)
+        {
+            ddc = GetComponentInChildren<DropDownControl>(true);
+        }
     }
 
     public override object Val
     {
         get
         {
+            EnsureInit();
             return ddc.CurrVal() + 1;
         }
         set
         {
+            EnsureInit();
             int val = 0;
             if (value is double)
                 val = (int)(double)value;

@@ -12,15 +12,36 @@ public class CollectData : MonoBehaviour
 
     private Dictionary<string, Dictionary<string, object>> datas = new();
 
+    // Имена dual-массивов: используются для размеров вкладок по умолчанию.
+    private static readonly string[] DualArrayNames =
+    {
+        "BarrelConfigurationDual",
+        "ScrewConfigurationDual",
+        "ScrewConfigurationDual_a",
+        "DieConfigurationDual"
+    };
+
     private void Start()
     {
         //SetInitData(new InitData());
+
+        // Три зоны корпуса/секции червяков и головки — типовой случай
+        // для двухшнекового экструдера (TabsManager позволяет менять число).
+        valuesGroupArrays = new List<ValuesGroupArray>(GetComponentsInChildren<ValuesGroupArray>(true));
+        foreach (var name in DualArrayNames)
+        {
+            var arr = GetValuesGroupArray(name);
+            if (arr != null)
+            {
+                arr.SetSize(3);
+            }
+        }
     }
 
     public InitData GetInitData()
     {
-        valuesGroups = new List<ValuesGroup>(GetComponentsInChildren<ValuesGroup>());
-        valuesGroupArrays = new List<ValuesGroupArray>(GetComponentsInChildren<ValuesGroupArray>());
+        valuesGroups = new List<ValuesGroup>(GetComponentsInChildren<ValuesGroup>(true));
+        valuesGroupArrays = new List<ValuesGroupArray>(GetComponentsInChildren<ValuesGroupArray>(true));
 
         InitData initData = new InitData(false);
         initData.model = GetModel();
@@ -72,7 +93,7 @@ public class CollectData : MonoBehaviour
 
     public void SetInitData(InitData initData)
     {
-        List<ValuesGroupArray> arrays = new List<ValuesGroupArray>(GetComponentsInChildren<ValuesGroupArray>());
+        List<ValuesGroupArray> arrays = new List<ValuesGroupArray>(GetComponentsInChildren<ValuesGroupArray>(true));
         AbjastValuesGroupArray(arrays, initData.cyl);
         AbjastValuesGroupArray(arrays, initData.sect);
         AbjastValuesGroupArray(arrays, initData.S_K.S);
@@ -81,8 +102,8 @@ public class CollectData : MonoBehaviour
         AbjastValuesGroupArray(arrays, initData.sect_aDual, "ScrewConfigurationDual_a");
         AbjastValuesGroupArray(arrays, initData.s_kDual.S, "DieConfigurationDual");
 
-        valuesGroups = new List<ValuesGroup>(GetComponentsInChildren<ValuesGroup>());
-        valuesGroupArrays = new List<ValuesGroupArray>(GetComponentsInChildren<ValuesGroupArray>());
+        valuesGroups = new List<ValuesGroup>(GetComponentsInChildren<ValuesGroup>(true));
+        valuesGroupArrays = new List<ValuesGroupArray>(GetComponentsInChildren<ValuesGroupArray>(true));
 
         // Модель (initData.model) не устанавливается отдельно: она автоматически
         // определяется выбранной маркой экструдера, значение которой
@@ -104,15 +125,14 @@ public class CollectData : MonoBehaviour
         SetValuesGroup(initData.datDual, "FluxDataDual");
     }
 
-    // Модель расчёта определяется выбранной маркой экструдера (поле "Extruder"
-    // на вкладке сценария) через связь Extruder -> ExtruderType -> MathModel.
-    private static readonly string DualModelName = "Двухшнековый";
-
-    Value GetExtruderValue()
+    // Модель расчёта определяется строкой выбора модели "ExtruderModel" на форме.
+    // Если строки нет, работает прежнее автоопределение по марке экструдера
+    // (Extruder -> ExtruderType -> MathModel).
+    Value GetValueByName(string valueName)
     {
-        foreach (var v in GetComponentsInChildren<Value>())
+        foreach (var v in GetComponentsInChildren<Value>(true))
         {
-            if (v.name == "Extruder")
+            if (v.name == valueName)
             {
                 return v;
             }
@@ -121,8 +141,30 @@ public class CollectData : MonoBehaviour
         return null;
     }
 
+    Value GetExtruderValue()
+    {
+        return GetValueByName("Extruder");
+    }
+
     public ExtruderModel GetModel()
     {
+        Value modelValue = GetValueByName("ExtruderModel");
+        if (modelValue != null)
+        {
+            // DropDownValue возвращает номер пункта с единицы: 1 — одношнековая,
+            // 2 — двухшнековая.
+            try
+            {
+                return System.Convert.ToInt32(modelValue.Val) >= 2
+                    ? ExtruderModel.Dual
+                    : ExtruderModel.Single;
+            }
+            catch (System.Exception e)
+            {
+                Debug.Log("Не удалось прочитать модель экструдера: " + e.Message);
+            }
+        }
+
         Value v = GetExtruderValue();
         if (v == null) return ExtruderModel.Single;
 
@@ -130,7 +172,7 @@ public class CollectData : MonoBehaviour
         if (string.IsNullOrEmpty(brand)) return ExtruderModel.Single;
 
         string modelName = DropdownDatas.DB.GetMathModelName(brand);
-        return modelName == DualModelName ? ExtruderModel.Dual : ExtruderModel.Single;
+        return DatabaseCollectData.IsDualModel(modelName) ? ExtruderModel.Dual : ExtruderModel.Single;
     }
 
     void AbjastValuesGroupArray<T>(List<ValuesGroupArray> arrays, T[] vals)
@@ -159,6 +201,8 @@ public class CollectData : MonoBehaviour
     List<ValuesGroup> GetValuesGroups(string name)
     {
         List<ValuesGroup> grs = new List<ValuesGroup>();
+        if (valuesGroups == null) return grs;
+
         for (int i = 0; i < valuesGroups.Count; ++i)
         {
             if (valuesGroups[i] is ValuesGroup &&
@@ -178,6 +222,8 @@ public class CollectData : MonoBehaviour
 
     ValuesGroupArray GetValuesGroupArray(string name)
     {
+        if (valuesGroupArrays == null) return null;
+
         for (int i = 0; i < valuesGroupArrays.Count; ++i)
         {
             if (valuesGroupArrays[i].name == name)
@@ -192,6 +238,12 @@ public class CollectData : MonoBehaviour
     public void InitValuesGroupArray<T>(ref T[] valuesGroup, string name)
     {
         ValuesGroupArray grArrs = GetValuesGroupArray(name);
+        if (grArrs == null)
+        {
+            // Dual-группы отсутствуют в single-форме — это не ошибка.
+            return;
+        }
+
         List<ValuesGroup> grs = grArrs.GetGroups();
         if (grs.Count == 0)
         {
@@ -258,6 +310,11 @@ public class CollectData : MonoBehaviour
     public void SetValuesGroupArrays<T>(T[] valuesGroup)
     {
         ValuesGroupArray grArrs = GetValuesGroupArray(typeof(T).ToString());
+        if (grArrs == null)
+        {
+            return;
+        }
+
         List<ValuesGroup> grs = grArrs.GetGroups();
         if (grs.Count == 0)
         {
@@ -274,6 +331,12 @@ public class CollectData : MonoBehaviour
     public void SetValuesGroupArrays<T>(T[] valuesGroup, string name)
     {
         ValuesGroupArray grArrs = GetValuesGroupArray(name);
+        if (grArrs == null)
+        {
+            // Dual-группы отсутствуют в single-форме — это не ошибка.
+            return;
+        }
+
         List<ValuesGroup> grs = grArrs.GetGroups();
         if (grs.Count == 0)
         {
@@ -314,6 +377,11 @@ public class CollectData : MonoBehaviour
     public void SetCurrentValuesGroup<T>(T valuesGroup)
     {
         ValuesGroupArray grArrs = GetValuesGroupArray(typeof(T).ToString());
+        if (grArrs == null)
+        {
+            return;
+        }
+
         List<ValuesGroup> grs = grArrs.GetCurrentGroups();
         if (grs.Count == 0)
         {

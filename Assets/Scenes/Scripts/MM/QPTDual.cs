@@ -502,7 +502,8 @@ namespace Program
             T_screw = DataRec.T_scr;
             Al_korp = DataRec.Al_kor;
             Al_screw = DataRec.Al_scr;
-            a_T = DataRec.a_T_;
+            // a_T_ в UI задаётся в единицах 1e-8 м^2/с (как в одношнековой форме: QPT.cs).
+            a_T = DataRec.a_T_ * 1e-8;
             Lam_T = DataRec.Lam_T_;
             T_Start = DataRec.T_St;
             DataRec.Del_s = DataRec.Del_s / 1000.0;

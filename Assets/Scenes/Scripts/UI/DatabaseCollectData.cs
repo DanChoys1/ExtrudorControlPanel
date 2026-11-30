@@ -25,10 +25,34 @@ namespace Assets.Scenes.Scripts.UI
         private static readonly string ScrewConfiguration_a = "ScrewConfigurationDual_a";
         private static readonly string ExtruderTypeField = "ExtruderType";
 
+        // Двухшнековые конфигурации/секции/полимер: отдельные записи в UI и в списках,
+        // но хранятся в тех же справочниках, что и одношнековые (та же оснастка).
+        private static readonly string BarrelConfigurationDual = "BarrelConfigurationDual";
+        private static readonly string ScrewConfigurationDual = "ScrewConfigurationDual";
+        private static readonly string DieConfigurationDual = "DieConfigurationDual";
+        private static readonly string BarrelSectionDual = "BarrelSectionDual";
+        private static readonly string ScrewElementDual = "ScrewElementDual";
+        private static readonly string DieElementDual = "DieElementDual";
+        private static readonly string PolymerDual = "PolymerDual";
+
         private static readonly string Extruder = "Extruder";
         private static readonly string Polymer = "Polymer";
         private static readonly string Film = "Film";
         private static readonly string Scenario = "Scenario";
+
+        // Имя математической модели двухшнекового экструдера в справочнике
+        // MathModel. Используется и UI (выбор модели), и БД — держать в одном месте.
+        public const string DualModelName = "Двухшнековый";
+
+        public static bool IsDualModel(string mathModelName)
+        {
+            return mathModelName == DualModelName;
+        }
+
+        // Какая модель выбрана сейчас в форме (строка «Модель»). Выставляется
+        // ExtruderModelSwitcher; определяет, какие ключи сохранять/восстанавливать
+        // (одношнековые или двухшнековые).
+        public bool IsDualSelected { get; set; }
 
         public DatabaseCollectData()
         {
@@ -123,6 +147,45 @@ namespace Assets.Scenes.Scripts.UI
             {
                 return GetScenarioParametrs();
             }
+            else if (name == ExtruderTypeField)
+            {
+                // Справочник типов экструдера — только имена (для выбора модели).
+                var types = new Dictionary<string, List<IValue>>();
+                foreach (var t in ec.ExtruderTypes)
+                {
+                    types[t.Name] = new List<IValue>();
+                }
+                return types;
+            }
+            else if (name == ScrewConfiguration_a || name == ScrewConfigurationDual)
+            {
+                // Червяки двухшнекового экструдера (первый и второй).
+                return GetConfParametrs(ec.ScrewPossibleСonfigurations);
+            }
+            else if (name == BarrelConfigurationDual)
+            {
+                return GetConfParametrs(ec.BarrelPossibleСonfigurations);
+            }
+            else if (name == DieConfigurationDual)
+            {
+                return GetConfParametrs(ec.Dies);
+            }
+            else if (name == BarrelSectionDual)
+            {
+                return GetElemParametrs(ec.BarrelSections);
+            }
+            else if (name == ScrewElementDual)
+            {
+                return GetElemParametrs(ec.ScrewElements);
+            }
+            else if (name == DieElementDual)
+            {
+                return GetElemParametrs(ec.DieElements);
+            }
+            else if (name == PolymerDual)
+            {
+                return GetElemParametrs(ec.Polymers);
+            }
 
             return null;
         }
@@ -169,6 +232,34 @@ namespace Assets.Scenes.Scripts.UI
             else if (nameDataGroup == Scenario)
             {
                 CreateScenario(dataFields);
+            }
+            else if (nameDataGroup == BarrelConfigurationDual)
+            {
+                InitConfig(dataFields, ec.BarrelPossibleСonfigurations, ec.BarrelСonfigurations, ec.BarrelSections, ec.Barrels, ec.BarrelParametrs);
+            }
+            else if (nameDataGroup == ScrewConfigurationDual || nameDataGroup == ScrewConfiguration_a)
+            {
+                InitConfig(dataFields, ec.ScrewPossibleСonfigurations, ec.ScrewСonfigurations, ec.ScrewElements, ec.Screws, ec.ScrewParametrs);
+            }
+            else if (nameDataGroup == DieConfigurationDual)
+            {
+                InitConfig(dataFields, ec.Dies, ec.DieElements);
+            }
+            else if (nameDataGroup == BarrelSectionDual)
+            {
+                InitElement(dataFields, ec.BarrelSections, ec.BarrelSectionParametrs);
+            }
+            else if (nameDataGroup == ScrewElementDual)
+            {
+                InitElement(dataFields, ec.ScrewElements, ec.ScrewElementParametrs);
+            }
+            else if (nameDataGroup == DieElementDual)
+            {
+                InitElement(dataFields, ec.DieElements, ec.DieElementParametrs);
+            }
+            else if (nameDataGroup == PolymerDual)
+            {
+                InitElement(dataFields, ec.Polymers, ec.PolymerParametrs);
             }
 
             ec.SaveChanges();
@@ -217,6 +308,34 @@ namespace Assets.Scenes.Scripts.UI
             {
                 SaveScenario(dataFields, oldDataName);
             }
+            else if (nameDataGroup == BarrelConfigurationDual)
+            {
+                SaveConfiguration(dataFields, oldDataName, ec.BarrelPossibleСonfigurations, ec.BarrelSections);
+            }
+            else if (nameDataGroup == ScrewConfigurationDual || nameDataGroup == ScrewConfiguration_a)
+            {
+                SaveConfiguration(dataFields, oldDataName, ec.ScrewPossibleСonfigurations, ec.ScrewElements);
+            }
+            else if (nameDataGroup == DieConfigurationDual)
+            {
+                SaveConfiguration(dataFields, oldDataName, ec.Dies, ec.DieElements);
+            }
+            else if (nameDataGroup == BarrelSectionDual)
+            {
+                SaveElement(dataFields, oldDataName, ec.BarrelSections);
+            }
+            else if (nameDataGroup == ScrewElementDual)
+            {
+                SaveElement(dataFields, oldDataName, ec.ScrewElements);
+            }
+            else if (nameDataGroup == DieElementDual)
+            {
+                SaveElement(dataFields, oldDataName, ec.DieElements);
+            }
+            else if (nameDataGroup == PolymerDual)
+            {
+                SaveElement(dataFields, oldDataName, ec.Polymers);
+            }
 
             ec.SaveChanges();
         }
@@ -263,6 +382,34 @@ namespace Assets.Scenes.Scripts.UI
             else if (nameDataGroup == Scenario)
             {
                 RemoveScenario(dataName);
+            }
+            else if (nameDataGroup == BarrelConfigurationDual)
+            {
+                RemoveConfiguration(dataName, ec.BarrelPossibleСonfigurations, ec.Barrels, ec.BarrelСonfigurations);
+            }
+            else if (nameDataGroup == ScrewConfigurationDual || nameDataGroup == ScrewConfiguration_a)
+            {
+                RemoveConfiguration(dataName, ec.ScrewPossibleСonfigurations, ec.Screws, ec.ScrewСonfigurations);
+            }
+            else if (nameDataGroup == DieConfigurationDual)
+            {
+                RemoveConfiguration(dataName, ec.Dies);
+            }
+            else if (nameDataGroup == BarrelSectionDual)
+            {
+                RemoveElement(dataName, ec.BarrelSections);
+            }
+            else if (nameDataGroup == ScrewElementDual)
+            {
+                RemoveElement(dataName, ec.ScrewElements);
+            }
+            else if (nameDataGroup == DieElementDual)
+            {
+                RemoveElement(dataName, ec.DieElements);
+            }
+            else if (nameDataGroup == PolymerDual)
+            {
+                RemoveElement(dataName, ec.Polymers);
             }
 
             ec.SaveChanges();
@@ -332,7 +479,7 @@ namespace Assets.Scenes.Scripts.UI
 
         private void CreateFilm(Dictionary<string, object> data)
         {
-            var pol = ec.Polymers.FirstOrDefault(p => p.Name == data[Polymer].ToString());
+            var pol = FindPolymer(data);
             if (pol == null)
             {
                 Debug.Log($"Не был найден полимер {data[Polymer]}");
@@ -346,7 +493,7 @@ namespace Assets.Scenes.Scripts.UI
 
         private void SaveFilm(Dictionary<string, object> data, string name)
         {
-            var pol = ec.Polymers.FirstOrDefault(p => p.Name == data[Polymer].ToString());
+            var pol = FindPolymer(data);
             if (pol == null)
             {
                 Debug.Log($"Не был найден полимер {data[Polymer]}");
@@ -355,6 +502,15 @@ namespace Assets.Scenes.Scripts.UI
 
             var film = SaveElement(data, name, ec.Films);
             film.IdPolymerNavigation = pol;
+        }
+
+        // Полимер выбирается либо в одношнековом, либо в двухшнековом селекторе.
+        private Polymer FindPolymer(Dictionary<string, object> data)
+        {
+            string key = IsDualSelected && data.ContainsKey(PolymerDual) ? PolymerDual : Polymer;
+            if (!data.TryGetValue(key, out object val) || val == null) return null;
+
+            return ec.Polymers.FirstOrDefault(p => p.Name == val.ToString());
         }
 
         private void RemoveFilm(string name)
@@ -371,6 +527,7 @@ namespace Assets.Scenes.Scripts.UI
             {
                 valsConfs[f.Name] = GetParametrs(f);                
                 valsConfs[f.Name].Add(new DesignVal{ ValName = Polymer, Val = f.IdPolymerNavigation.Name });
+                valsConfs[f.Name].Add(new DesignVal{ ValName = PolymerDual, Val = f.IdPolymerNavigation.Name });
             }
 
             return valsConfs;
@@ -392,44 +549,57 @@ namespace Assets.Scenes.Scripts.UI
         private void SetExtruderData(Dictionary<string, object> data, Database.Extruder extr)
         {
             string extruderName = data[DesignName] as string;
-            var barrel = ec.Barrels.FirstOrDefault(b => b.Name == (string)data[BarrelConfiguration]);
+
+            // Ключи конфигураций зависят от модели: в двухшнековой форме
+            // используются отдельные селекторы (…Dual), в одношнековой — обычные.
+            string barrelKey = PickKey(data, BarrelConfigurationDual, BarrelConfiguration);
+            string screwKey = PickKey(data, ScrewConfigurationDual, ScrewConfiguration);
+            string dieKey = PickKey(data, DieConfigurationDual, DieConfiguration);
+            string screwAKey = IsDualSelected ? ScrewConfiguration_a : ScrewConfiguration_a;
+
+            var barrelName = GetString(data, barrelKey);
+            var dieName = GetString(data, dieKey);
+            var screwName = GetString(data, screwKey);
+
+            var barrel = ec.Barrels.FirstOrDefault(b => b.Name == barrelName);
             var barrelConf = ec.BarrelPossibleСonfigurations.FirstOrDefault(b => b.IdBodyNavigation == barrel);
-            var die = ec.Dies.FirstOrDefault(b => b.Name == (string)data[DieConfiguration]);
-            var screw = ec.Screws.FirstOrDefault(s => s.Name == (string)data[ScrewConfiguration]);
+            var die = ec.Dies.FirstOrDefault(b => b.Name == dieName);
+            var screw = ec.Screws.FirstOrDefault(s => s.Name == screwName);
             var screwConf = ec.ScrewPossibleСonfigurations.FirstOrDefault(s => s.IdScrewNavigation == screw);
 
-            if (barrel == null) Debug.Log($"Не найдено корпуса {(string)data[BarrelConfiguration]}");
-            if (barrelConf == null) Debug.Log($"Не найдено конфигурации корпуса {(string)data[BarrelConfiguration]}");
-            if (die == null) Debug.Log($"Не найдено головки {(string)data[DieConfiguration]}");
-            if (screw == null) Debug.Log($"Не найдено шнека {(string)data[ScrewConfiguration]}");
-            if (screwConf == null) Debug.Log($"Не найдено конфигурации шнека {(string)data[ScrewConfiguration]}");
+            if (barrel == null) Debug.Log($"Не найдено корпуса {barrelName}");
+            if (barrelConf == null) Debug.Log($"Не найдено конфигурации корпуса {barrelName}");
+            if (die == null) Debug.Log($"Не найдено головки {dieName}");
+            if (screw == null) Debug.Log($"Не найдено шнека {screwName}");
+            if (screwConf == null) Debug.Log($"Не найдено конфигурации шнека {screwName}");
             if (barrel == null || barrelConf == null || die == null || screw == null || screwConf == null) return;
 
-            // Тип экструдера (и тем самым модель расчёта) выбирается на той же
-            // вкладке. Если имя типа не задано или не найдено, остаётся прежний
-            // тип экструдера либо тип по умолчанию (первый в справочнике).
-            ExtruderType extrType = extr.IdTypeNavigation;
-            if (data.TryGetValue(ExtruderTypeField, out object typeNameObj))
+            // Тип экструдера (и тем самым модель расчёта) выбирается строкой «Модель»
+            // на вкладке «Экструдер»: одношнековая/двухшнековая модель.
+            // ToList(): IsDualModel нельзя транслировать в SQL.
+            var extTypes = ec.ExtruderTypes.ToList();
+            ExtruderType extrType = IsDualSelected
+                ? extTypes.FirstOrDefault(t => t.IdModelNavigation != null && IsDualModel(t.IdModelNavigation.Name))
+                : extTypes.FirstOrDefault(t => t.IdModelNavigation != null && !IsDualModel(t.IdModelNavigation.Name));
+
+            if (extrType == null && data.TryGetValue(ExtruderTypeField, out object typeNameObj))
             {
-                string typeName = typeNameObj?.ToString();
-                var foundType = ec.ExtruderTypes.FirstOrDefault(t => t.Name == typeName);
-                if (foundType != null)
-                {
-                    extrType = foundType;
-                }
+                string typeName = typeNameObj == null ? null : typeNameObj.ToString();
+                extrType = extTypes.FirstOrDefault(t => t.Name == typeName);
             }
-            extrType ??= ec.ExtruderTypes.First();
+
+            extrType ??= extr.IdTypeNavigation ?? extTypes.First();
 
             // Второй шнек задаётся только для двухшнековых экструдеров.
             ScrewPossibleСonfiguration screwConf_a = null;
-            if (data.TryGetValue(ScrewConfiguration_a, out object screwConfAName) &&
-                !string.IsNullOrEmpty(screwConfAName as string))
+            string screwAName = GetString(data, screwAKey);
+            if (!string.IsNullOrEmpty(screwAName))
             {
-                var screw_a = ec.Screws.FirstOrDefault(s => s.Name == (string)screwConfAName);
+                var screw_a = ec.Screws.FirstOrDefault(s => s.Name == screwAName);
                 screwConf_a = ec.ScrewPossibleСonfigurations.FirstOrDefault(s => s.IdScrewNavigation == screw_a);
 
-                if (screw_a == null) Debug.Log($"Не найдено шнека {(string)screwConfAName}");
-                if (screwConf_a == null) Debug.Log($"Не найдено конфигурации шнека {(string)screwConfAName}");
+                if (screw_a == null) Debug.Log($"Не найдено шнека {screwAName}");
+                if (screwConf_a == null) Debug.Log($"Не найдено конфигурации шнека {screwAName}");
             }
 
             extr.IdBarrelNavigation = barrelConf;
@@ -438,6 +608,19 @@ namespace Assets.Scenes.Scripts.UI
             extr.IdScrew2Navigation = screwConf_a;
             extr.IdTypeNavigation = extrType;
             extr.Brand = extruderName;
+        }
+
+        // При активной двухшнековой форме берём dual-ключ, если он вообще есть в форме,
+        // иначе — обычный.
+        private string PickKey(Dictionary<string, object> data, string dualKey, string singleKey)
+        {
+            if (IsDualSelected && data.ContainsKey(dualKey)) return dualKey;
+            return singleKey;
+        }
+
+        private static string GetString(Dictionary<string, object> data, string key)
+        {
+            return data.TryGetValue(key, out object v) && v != null ? v.ToString() : null;
         }
 
         private void RemoveExtruder(string extruderName)
@@ -457,7 +640,13 @@ namespace Assets.Scenes.Scripts.UI
                     new DesignVal {  ValName = ScrewConfiguration, Val = extruder.IdScrew1Navigation.Element.Name },
                     new DesignVal {  ValName = BarrelConfiguration, Val = extruder.IdBarrelNavigation.Element.Name },
                     new DesignVal {  ValName = ExtruderTypeField, Val = extruder.IdTypeNavigation.Name },
-                    new DesignVal {  ValName = ScrewConfiguration_a, Val = extruder.IdScrew2Navigation?.Element.Name ?? string.Empty }
+                    new DesignVal {  ValName = ScrewConfiguration_a, Val = extruder.IdScrew2Navigation?.Element.Name ?? string.Empty },
+
+                    // Те же значения для двухшнековых селекторов (…Dual), чтобы запись
+                    // восстанавливалась в обеих формах.
+                    new DesignVal {  ValName = DieConfigurationDual, Val = extruder.IdDieNavigation.Name },
+                    new DesignVal {  ValName = ScrewConfigurationDual, Val = extruder.IdScrew1Navigation.Element.Name },
+                    new DesignVal {  ValName = BarrelConfigurationDual, Val = extruder.IdBarrelNavigation.Element.Name },
                 };
             }
 

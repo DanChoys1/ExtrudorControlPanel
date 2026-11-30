@@ -6,17 +6,26 @@ public class DoubleValue : Value
     [SerializeField] private double defaultValue = 0;
 
     private TMP_InputField inputField;
-    
+
     private void Awake()
     {
-        inputField = GetComponentInChildren<TMP_InputField>();
+        EnsureInit();
         Val = defaultValue;
+    }
+
+    private void EnsureInit()
+    {
+        if (inputField == null)
+        {
+            inputField = GetComponentInChildren<TMP_InputField>(true);
+        }
     }
 
     public override object Val
     {
         get
         {
+            EnsureInit();
             if (!double.TryParse(inputField.text, out double v))
             {
                 v = defaultValue;
@@ -25,12 +34,16 @@ public class DoubleValue : Value
         }
         set
         {
+            EnsureInit();
             inputField.text = value.ToString();
         }
     }
 
     public override object DefaultVal
     {
-        get { return defaultValue; }
+        get
+        {
+            return defaultValue;
+        }
     }
 }

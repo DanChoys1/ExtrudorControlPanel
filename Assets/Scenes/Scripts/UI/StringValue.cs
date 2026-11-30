@@ -1,4 +1,5 @@
 ﻿using TMPro;
+using UnityEngine;
 
 public class StringValue : Value
 {
@@ -6,28 +7,41 @@ public class StringValue : Value
 
     private void Awake()
     {
-        inputField = GetComponentInChildren<TMP_InputField>();
+        EnsureInit();
+        Val = string.Empty;
+    }
+
+    private void EnsureInit()
+    {
         if (inputField == null)
         {
-            inputField = GetComponent<TMP_InputField>();
+            inputField = GetComponentInChildren<TMP_InputField>(true);
+            if (inputField == null)
+            {
+                inputField = GetComponent<TMP_InputField>();
+            }
         }
-        Val = string.Empty;
     }
 
     public override object Val
     {
         get
         {
+            EnsureInit();
             return inputField.text;
         }
         set
         {
+            EnsureInit();
             inputField.text = (string)value;
         }
     }
 
     public override object DefaultVal
     {
-        get { return string.Empty; }
+        get
+        {
+            return string.Empty;
+        }
     }
 }

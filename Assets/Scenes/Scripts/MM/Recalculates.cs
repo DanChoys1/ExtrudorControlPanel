@@ -148,46 +148,56 @@ public class Recalculates : MonoBehaviour
 
         if (isDual)
         {
-            _GTrendGraphDual.SetYMaxLine((float)train.G0);
-            _YTrendGraphDual.SetYMaxLine((float)train.Is0);
-            _IdTrendGraphDual.SetYMaxLine((float)train.Id_max);
-            _FsTrendGraphDual.SetYMaxLine((float)train.Fs_max);
+            SetYMaxLine(_GTrendGraphDual, train.G0);
+            SetYMaxLine(_YTrendGraphDual, train.Is0);
+            SetYMaxLine(_IdTrendGraphDual, train.Id_max);
+            SetYMaxLine(_FsTrendGraphDual, train.Fs_max);
 
-            _GTrendGraphDualInstructor.SetYMaxLine((float)train.G0);
-            _YTrendGraphDualInstructor.SetYMaxLine((float)train.Is0);
-            _IdTrendGraphDualInstructor.SetYMaxLine((float)train.Id_max);
-            _FsTrendGraphDualInstructor.SetYMaxLine((float)train.Fs_max);
+            SetYMaxLine(_GTrendGraphDualInstructor, train.G0);
+            SetYMaxLine(_YTrendGraphDualInstructor, train.Is0);
+            SetYMaxLine(_IdTrendGraphDualInstructor, train.Id_max);
+            SetYMaxLine(_FsTrendGraphDualInstructor, train.Fs_max);
 
-            _shnekSpeed.text = initData.dataDual.N_.ToString();
+            if (_shnekSpeed != null) _shnekSpeed.text = initData.dataDual.N_.ToString();
             RecalcShnekSpeed();
-            _temp1.text = initData.cylinderDual[0].T_W_k_.ToString();
+            if (_temp1 != null) _temp1.text = initData.cylinderDual[0].T_W_k_.ToString();
             SetTempTarget1();
-            _temp2.text = initData.cylinderDual[1].T_W_k_.ToString();
+            if (_temp2 != null) _temp2.text = initData.cylinderDual[1].T_W_k_.ToString();
             SetTempTarget2();
-            _temp3.text = initData.cylinderDual[2].T_W_k_.ToString();
+            if (_temp3 != null) _temp3.text = initData.cylinderDual[2].T_W_k_.ToString();
             SetTempTarget3();
         }
         else
         {
-            _GTrendGraph.SetYMaxLine((float)train.G0);
-            _YTrendGraph.SetYMaxLine((float)train.Is0);
-            _IdTrendGraph.SetYMaxLine((float)train.Id_max);
-            _FsTrendGraph.SetYMaxLine((float)train.Fs_max);
+            SetYMaxLine(_GTrendGraph, train.G0);
+            SetYMaxLine(_YTrendGraph, train.Is0);
+            SetYMaxLine(_IdTrendGraph, train.Id_max);
+            SetYMaxLine(_FsTrendGraph, train.Fs_max);
 
-            _GTrendGraphInstructor.SetYMaxLine((float)train.G0);
-            _YTrendGraphInstructor.SetYMaxLine((float)train.Is0);
-            _IdTrendGraphInstructor.SetYMaxLine((float)train.Id_max);
-            _FsTrendGraphInstructor.SetYMaxLine((float)train.Fs_max);
+            SetYMaxLine(_GTrendGraphInstructor, train.G0);
+            SetYMaxLine(_YTrendGraphInstructor, train.Is0);
+            SetYMaxLine(_IdTrendGraphInstructor, train.Id_max);
+            SetYMaxLine(_FsTrendGraphInstructor, train.Fs_max);
 
-            _shnekSpeed.text = initData.data.N_.ToString();
+            if (_shnekSpeed != null) _shnekSpeed.text = initData.data.N_.ToString();
             RecalcShnekSpeed();
-            _temp1.text = initData.cyl[0].T_W_k_.ToString();
+            if (_temp1 != null) _temp1.text = initData.cyl[0].T_W_k_.ToString();
             SetTempTarget1();
-            _temp2.text = initData.cyl[1].T_W_k_.ToString();
+            if (_temp2 != null) _temp2.text = initData.cyl[1].T_W_k_.ToString();
             SetTempTarget2();
         }
 
         RecalcOutData();
+    }
+
+    // Виджеты dual-панели могут быть не привязаны (single-конфигурация сцены) —
+    // обращение к ним не должно ломать расчёт.
+    private static void SetYMaxLine(WindowGraph graph, double value)
+    {
+        if (graph != null)
+        {
+            graph.SetYMaxLine((float)value);
+        }
     }
 
     // Показывает панель, соответствующую выбранной модели, и прячет другую.
@@ -204,77 +214,99 @@ public class Recalculates : MonoBehaviour
     void Clear()
     {
         /// Show res
-        _resText.text = $"{0:f2}\n" +
-                        $"{0:f2}\n" +
-                        $"{0:f2}\n" +
-                        $"{0:f2}\n";
-        _resTextInstructor.text = $"{0:f2}\n" +
-                                  $"{0d:f2}\n" +
-                                  $"{0:f2}\n" +
-                                  $"{0:f2}\n";
-
-        //Обучаемый
-        _GTrendGraph.Clear();
-        _IdTrendGraph.Clear();
-        _FsTrendGraph.Clear();
-        _YTrendGraph.Clear();
-
-        _XGraph.Clear();
-        _PGraph.Clear();
-        _TGraph.Clear();
-        _WorkDotGraph.Clear();
-        _XPTTabel.Clear();
-
-        _logTabel.Clear();
-
-        //Инструктор
-        _GTrendGraphInstructor.Clear();
-        _IdTrendGraphInstructor.Clear();
-        _FsTrendGraphInstructor.Clear();
-        _YTrendGraphInstructor.Clear();
-
-        _XGraphInstructor.Clear();
-        _PGraphInstructor.Clear();
-        _TGraphInstructor.Clear();
-        _WorkDotGraphInstructor.Clear();
-
-        _logTabelInstructor.Clear();
-
-        /// Dual - res
-        _resTextDual.text = $"{0:f2}\n" +
+        if (_resText != null)
+        {
+            _resText.text = $"{0:f2}\n" +
                             $"{0:f2}\n" +
                             $"{0:f2}\n" +
                             $"{0:f2}\n";
-        _resTextDualInstructor.text = $"{0:f2}\n" +
+        }
+        if (_resTextInstructor != null)
+        {
+            _resTextInstructor.text = $"{0:f2}\n" +
                                       $"{0d:f2}\n" +
                                       $"{0:f2}\n" +
                                       $"{0:f2}\n";
+        }
+
+        //Обучаемый
+        ClearGraph(_GTrendGraph);
+        ClearGraph(_IdTrendGraph);
+        ClearGraph(_FsTrendGraph);
+        ClearGraph(_YTrendGraph);
+
+        ClearGraph(_XGraph);
+        ClearGraph(_PGraph);
+        ClearGraph(_TGraph);
+        ClearGraph(_WorkDotGraph);
+        ClearTable(_XPTTabel);
+
+        ClearTable(_logTabel);
+
+        //Инструктор
+        ClearGraph(_GTrendGraphInstructor);
+        ClearGraph(_IdTrendGraphInstructor);
+        ClearGraph(_FsTrendGraphInstructor);
+        ClearGraph(_YTrendGraphInstructor);
+
+        ClearGraph(_XGraphInstructor);
+        ClearGraph(_PGraphInstructor);
+        ClearGraph(_TGraphInstructor);
+        ClearGraph(_WorkDotGraphInstructor);
+
+        ClearTable(_logTabelInstructor);
+
+        /// Dual - res (виджеты панели Dual могут быть не привязаны)
+        if (_resTextDual != null)
+        {
+            _resTextDual.text = $"{0:f2}\n" +
+                                $"{0:f2}\n" +
+                                $"{0:f2}\n" +
+                                $"{0:f2}\n";
+        }
+        if (_resTextDualInstructor != null)
+        {
+            _resTextDualInstructor.text = $"{0:f2}\n" +
+                                          $"{0d:f2}\n" +
+                                          $"{0:f2}\n" +
+                                          $"{0:f2}\n";
+        }
 
         //Dual - Обучаемый
-        _GTrendGraphDual.Clear();
-        _IdTrendGraphDual.Clear();
-        _FsTrendGraphDual.Clear();
-        _YTrendGraphDual.Clear();
+        ClearGraph(_GTrendGraphDual);
+        ClearGraph(_IdTrendGraphDual);
+        ClearGraph(_FsTrendGraphDual);
+        ClearGraph(_YTrendGraphDual);
 
-        _PGraphDual.Clear();
-        _TGraphDual.Clear();
-        _XPTTabelDual.Clear();
-        _XPT_aTabelDual.Clear();
+        ClearGraph(_PGraphDual);
+        ClearGraph(_TGraphDual);
+        ClearTable(_XPTTabelDual);
+        ClearTable(_XPT_aTabelDual);
 
-        _logTabelDual.Clear();
+        ClearTable(_logTabelDual);
 
         //Dual - Инструктор
-        _GTrendGraphDualInstructor.Clear();
-        _IdTrendGraphDualInstructor.Clear();
-        _FsTrendGraphDualInstructor.Clear();
-        _YTrendGraphDualInstructor.Clear();
+        ClearGraph(_GTrendGraphDualInstructor);
+        ClearGraph(_IdTrendGraphDualInstructor);
+        ClearGraph(_FsTrendGraphDualInstructor);
+        ClearGraph(_YTrendGraphDualInstructor);
 
-        _PGraphDualInstructor.Clear();
-        _TGraphDualInstructor.Clear();
-        _XPTTabelDualInstructor.Clear();
-        _XPT_aTabelDualInstructor.Clear();
+        ClearGraph(_PGraphDualInstructor);
+        ClearGraph(_TGraphDualInstructor);
+        ClearTable(_XPTTabelDualInstructor);
+        ClearTable(_XPT_aTabelDualInstructor);
 
-        _logTabelDualInstructor.Clear();
+        ClearTable(_logTabelDualInstructor);
+    }
+
+    private static void ClearGraph(WindowGraph graph)
+    {
+        if (graph != null) graph.Clear();
+    }
+
+    private static void ClearTable(TableManager table)
+    {
+        if (table != null) table.Clear();
     }
 
     void EntrPanelOnChangeVal(TMP_Text valText)
@@ -434,7 +466,10 @@ public class Recalculates : MonoBehaviour
         _qdAdapter.initData.dataDual.N_          = Math.Max(double.Parse(_shnekSpeed.text), 0.1);
         _qdAdapter.initData.cylinderDual[0].T_W_k_ = double.Parse(_temp1.text);
         _qdAdapter.initData.cylinderDual[1].T_W_k_ = double.Parse(_temp2.text);
-        _qdAdapter.initData.cylinderDual[2].T_W_k_ = double.Parse(_temp3.text);
+        if (_temp3 != null)
+        {
+            _qdAdapter.initData.cylinderDual[2].T_W_k_ = double.Parse(_temp3.text);
+        }
         await Task.Run(() => _qdAdapter.initDual());
 
         Train train = _qdAdapter.initData.train;
@@ -449,43 +484,49 @@ public class Recalculates : MonoBehaviour
 
         _createDuplicates.setTransitionValue(id);
 
-        /// Show res
-        _resTextDual.text = $"{g:f2}\n" +
-                            $"{id:f2}\n" +
-                            $"{fs:f2}\n" +
-                            $"{y:f2}\n";
-        _resTextDualInstructor.text = $"{g:f2}\n" +
-                                      $"{id:f2}\n" +
-                                      $"{fs:f2}\n" +
-                                      $"{y:f2}\n";
+        /// Show res (виджеты панели Dual могут быть не привязаны)
+        if (_resTextDual != null)
+        {
+            _resTextDual.text = $"{g:f2}\n" +
+                                $"{id:f2}\n" +
+                                $"{fs:f2}\n" +
+                                $"{y:f2}\n";
+        }
+        if (_resTextDualInstructor != null)
+        {
+            _resTextDualInstructor.text = $"{g:f2}\n" +
+                                          $"{id:f2}\n" +
+                                          $"{fs:f2}\n" +
+                                          $"{y:f2}\n";
+        }
 
         /// Show P T Graphs (для шнека 1 и шнека 2)
-        _PGraphDual.SetData(_qdAdapter.qptDual.PZ.Last(), _qdAdapter.qptDual.PZ_a.Last());
-        _TGraphDual.SetData(_qdAdapter.qptDual.TZ.Last(), _qdAdapter.qptDual.TZ_a.Last());
+        if (_PGraphDual != null) _PGraphDual.SetData(_qdAdapter.qptDual.PZ.Last(), _qdAdapter.qptDual.PZ_a.Last());
+        if (_TGraphDual != null) _TGraphDual.SetData(_qdAdapter.qptDual.TZ.Last(), _qdAdapter.qptDual.TZ_a.Last());
 
-        _PGraphDualInstructor.SetData(_qdAdapter.qptDual.PZ.Last(), _qdAdapter.qptDual.PZ_a.Last());
-        _TGraphDualInstructor.SetData(_qdAdapter.qptDual.TZ.Last(), _qdAdapter.qptDual.TZ_a.Last());
+        if (_PGraphDualInstructor != null) _PGraphDualInstructor.SetData(_qdAdapter.qptDual.PZ.Last(), _qdAdapter.qptDual.PZ_a.Last());
+        if (_TGraphDualInstructor != null) _TGraphDualInstructor.SetData(_qdAdapter.qptDual.TZ.Last(), _qdAdapter.qptDual.TZ_a.Last());
 
         /// Show X P T Table (для шнека 1 и шнека 2)
-        _XPTTabelDual.SetData(_qdAdapter.qptDual.ZXPT.Last());
-        _XPT_aTabelDual.SetData(_qdAdapter.qptDual.ZXPT_a.Last());
+        if (_XPTTabelDual != null) _XPTTabelDual.SetData(_qdAdapter.qptDual.ZXPT.Last());
+        if (_XPT_aTabelDual != null) _XPT_aTabelDual.SetData(_qdAdapter.qptDual.ZXPT_a.Last());
 
-        _XPTTabelDualInstructor.SetData(_qdAdapter.qptDual.ZXPT.Last());
-        _XPT_aTabelDualInstructor.SetData(_qdAdapter.qptDual.ZXPT_a.Last());
+        if (_XPTTabelDualInstructor != null) _XPTTabelDualInstructor.SetData(_qdAdapter.qptDual.ZXPT.Last());
+        if (_XPT_aTabelDualInstructor != null) _XPT_aTabelDualInstructor.SetData(_qdAdapter.qptDual.ZXPT_a.Last());
 
         /// Show G Id Fs Y Trend Graphs
-        _GTrendGraphDual .AddData(new Vector((float)_operTime.GetMin(), g));
-        _IdTrendGraphDual.AddData(new Vector((float)_operTime.GetMin(), id));
-        _FsTrendGraphDual.AddData(new Vector((float)_operTime.GetMin(), fs));
-        _YTrendGraphDual .AddData(new Vector((float)_operTime.GetMin(), y));
+        if (_GTrendGraphDual != null) _GTrendGraphDual.AddData(new Vector((float)_operTime.GetMin(), g));
+        if (_IdTrendGraphDual != null) _IdTrendGraphDual.AddData(new Vector((float)_operTime.GetMin(), id));
+        if (_FsTrendGraphDual != null) _FsTrendGraphDual.AddData(new Vector((float)_operTime.GetMin(), fs));
+        if (_YTrendGraphDual != null) _YTrendGraphDual.AddData(new Vector((float)_operTime.GetMin(), y));
 
-        _GTrendGraphDualInstructor .AddData(new Vector((float)_operTime.GetMin(), g));
-        _IdTrendGraphDualInstructor.AddData(new Vector((float)_operTime.GetMin(), id));
-        _FsTrendGraphDualInstructor.AddData(new Vector((float)_operTime.GetMin(), fs));
-        _YTrendGraphDualInstructor .AddData(new Vector((float)_operTime.GetMin(), y));
+        if (_GTrendGraphDualInstructor != null) _GTrendGraphDualInstructor.AddData(new Vector((float)_operTime.GetMin(), g));
+        if (_IdTrendGraphDualInstructor != null) _IdTrendGraphDualInstructor.AddData(new Vector((float)_operTime.GetMin(), id));
+        if (_FsTrendGraphDualInstructor != null) _FsTrendGraphDualInstructor.AddData(new Vector((float)_operTime.GetMin(), fs));
+        if (_YTrendGraphDualInstructor != null) _YTrendGraphDualInstructor.AddData(new Vector((float)_operTime.GetMin(), y));
 
         /// Log
-        _logTabelDual.AddData(new List<object>
+        var dualLogRow = new List<object>
         {
             _operTime.GetTimeStr(),
             _qdAdapter.initData.dataDual.N_,
@@ -500,24 +541,10 @@ public class Recalculates : MonoBehaviour
             dFs,
             y,
             dY
-        });
+        };
 
-        _logTabelDualInstructor.AddData(new List<object>
-        {
-            _operTime.GetTimeStr(),
-            _qdAdapter.initData.dataDual.N_,
-            _qdAdapter.initData.cylinderDual[0].T_W_k_,
-            _qdAdapter.initData.cylinderDual[1].T_W_k_,
-            _qdAdapter.initData.cylinderDual[2].T_W_k_,
-            g,
-            dG,
-            id,
-            dId,
-            fs,
-            dFs,
-            y,
-            dY
-        });
+        if (_logTabelDual != null) _logTabelDual.AddData(dualLogRow);
+        if (_logTabelDualInstructor != null) _logTabelDualInstructor.AddData(dualLogRow);
     }
 
     private float G()
@@ -725,9 +752,11 @@ public class Recalculates : MonoBehaviour
 
     void SetTempTarget3()
     {
-        _tempTarget3.text = _temp3.text;
-        _tempDopLabel31.text = _temp3.text;
-        _tempDopLabel32.text = _temp3.text;
-        _measTemp3.SetValue(_temp3.text);
+        if (_temp3 == null) return;
+
+        if (_tempTarget3 != null) _tempTarget3.text = _temp3.text;
+        if (_tempDopLabel31 != null) _tempDopLabel31.text = _temp3.text;
+        if (_tempDopLabel32 != null) _tempDopLabel32.text = _temp3.text;
+        if (_measTemp3 != null) _measTemp3.SetValue(_temp3.text);
     }
 }

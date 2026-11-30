@@ -12,6 +12,16 @@ public class ValuesGroupArray : Value
         tabsManager = GetComponent<TabsManager>();
     }
 
+    private TabsManager GetTabsManager()
+    {
+        if (tabsManager == null)
+        {
+            tabsManager = GetComponent<TabsManager>();
+        }
+
+        return tabsManager;
+    }
+
     public override object Val
     {
         get
@@ -31,7 +41,7 @@ public class ValuesGroupArray : Value
             if (value is MyList<string>)
                 SetVal(value as MyList<string>);
             //else
-            //    Debug.Log("В ValuesGroupArray был передан не правильный массив!");
+            //    Debug.Log("пїЅ ValuesGroupArray пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ!");
         }
     }
 
@@ -81,7 +91,13 @@ public class ValuesGroupArray : Value
 
     public List<ValuesGroup> GetCurrentGroups()
     {
-        return tabsManager.GetCurrentTab().tab.GetComponents<ValuesGroup>().ToList();
+        TabsManager tm = GetTabsManager();
+        if (tm == null || tm.GetCurrentTab() == null)
+        {
+            return new List<ValuesGroup>();
+        }
+
+        return tm.GetCurrentTab().tab.GetComponents<ValuesGroup>().ToList();
     }
 
     public MyList<Value> GetDropdownDatasVal()
@@ -93,15 +109,21 @@ public class ValuesGroupArray : Value
 
     public void SetSize(int size)
     {
+        TabsManager tm = GetTabsManager();
+        if (tm == null)
+        {
+            return;
+        }
+
         if (size <= 0) size = 1;
 
-        while (tabsManager.TabsCount() < size)
+        while (tm.TabsCount() < size)
         {
-            tabsManager.AddTab();
+            tm.AddTab();
         }
-        while (tabsManager.TabsCount() > size)
+        while (tm.TabsCount() > size)
         {
-            tabsManager.RemoveLast();
+            tm.RemoveLast();
         }
     }
 }

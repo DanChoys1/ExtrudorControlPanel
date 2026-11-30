@@ -7,7 +7,7 @@ public class ValuesGroup : MonoBehaviour
 
     public Dictionary<string, Value> GetVals()
     {
-        Value[] vals = GetComponentsInChildren<Value>();
+        Value[] vals = GetComponentsInChildren<Value>(true);
         Dictionary<string, Value> valsDict = new Dictionary<string, Value>();
         foreach (Value v in vals)
         {

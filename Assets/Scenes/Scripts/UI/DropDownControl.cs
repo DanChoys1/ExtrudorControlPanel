@@ -8,12 +8,25 @@ public class DropDownControl : MonoBehaviour
 
     private void Awake()
     {
-        sdd = GetComponent<SwitchPanelsDropDown>();
-        dropdown = GetComponent<TMP_Dropdown>();
+        EnsureInit();
+    }
+
+    private void EnsureInit()
+    {
+        if (dropdown == null)
+        {
+            dropdown = GetComponent<TMP_Dropdown>();
+        }
+
+        if (sdd == null)
+        {
+            sdd = GetComponent<SwitchPanelsDropDown>();
+        }
     }
 
     public void SetVal(int i)
     {
+        EnsureInit();
         dropdown.value = i;
         if (sdd != null)
         {
@@ -23,6 +36,7 @@ public class DropDownControl : MonoBehaviour
 
     public int CurrVal()
     {
-        return dropdown.value;      
+        EnsureInit();
+        return dropdown.value;
     }
 }

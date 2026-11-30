@@ -1,0 +1,242 @@
+using Assets.Scenes.Scripts.UI;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+// Переключает форму между одношнековой и двухшнековой моделью по строке «Модель»
+// (вкладка «Экструдер», сразу под маркой).
+//
+// Панели не деактивируются: скрытая панель получает высоту 0 и CanvasGroup.alpha = 0,
+// поэтому все компоненты остаются в Awake/Start и CollectData собирает значения
+// обеих моделей (см. CollectData.GetInitData), а содержимое не рисуется.
+public class ExtruderModelSwitcher : MonoBehaviour
+{
+    [SerializeField] private TMP_Dropdown modelDropdown;
+    [SerializeField] private TMP_Dropdown extruderDropdown;
+
+    // Одношнековая форма: корпус / головка / червяк, полимер и блоки «Модели».
+    [SerializeField] private List<GameObject> singlePanels = new List<GameObject>();
+
+    // «Натуральные» высоты одиночных панелей (пишутся сборщиком префаба),
+    // чтобы восстановление не зависело от текущего состояния сцены.
+    [SerializeField] private List<float> singleHeights = new List<float>();
+
+    // Двухшнековая форма: панель корпуса/червяков/головки, полимер и блоки «Модели».
+    [SerializeField] private List<GameObject> dualPanels = new List<GameObject>();
+    [SerializeField] private List<float> dualHeights = new List<float>();
+
+    private readonly Dictionary<GameObject, float> heights = new Dictionary<GameObject, float>();
+    private readonly Dictionary<GameObject, bool> fitterEnabled = new Dictionary<GameObject, bool>();
+    private readonly Dictionary<GameObject, CanvasGroup> groups = new Dictionary<GameObject, CanvasGroup>();
+    private bool prepared;
+
+    private void Awake()
+    {
+        Prepare();
+
+        if (modelDropdown != null)
+        {
+            modelDropdown.onValueChanged.AddListener(OnModelChanged);
+        }
+
+        if (extruderDropdown != null)
+        {
+            extruderDropdown.onValueChanged.AddListener(OnExtruderChanged);
+        }
+    }
+
+    private void Start()
+    {
+        // Модель по умолчанию берётся из выбранной марки экструдера
+        // (Extruder -> ExtruderType -> MathModel), иначе — из строки «Модель».
+        int index = Mathf.Clamp(modelDropdown != null ? modelDropdown.value : 0, 0, 1);
+
+        if (extruderDropdown != null && extruderDropdown.options.Count > 0)
+        {
+            string brand = extruderDropdown.options[Mathf.Clamp(extruderDropdown.value, 0, extruderDropdown.options.Count - 1)].text;
+            try
+            {
+                string modelName = DropdownDatas.DB.GetMathModelName(brand);
+                if (!string.IsNullOrEmpty(modelName))
+                {
+                    index = DatabaseCollectData.IsDualModel(modelName) ? 1 : 0;
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.Log("ExtruderModelSwitcher: не удалось определить модель: " + e.Message);
+            }
+        }
+
+        if (modelDropdown != null)
+        {
+            modelDropdown.SetValueWithoutNotify(index);
+        }
+
+        Apply(index);
+    }
+
+    private void Prepare()
+    {
+        if (prepared) return;
+        prepared = true;
+
+        PreparePanels(singlePanels, singleHeights);
+        PreparePanels(dualPanels, dualHeights);
+    }
+
+    private void PreparePanels(List<GameObject> panels, List<float> naturalHeights)
+    {
+        for (int i = 0; i < panels.Count; i++)
+        {
+            var panel = panels[i];
+            if (panel == null) continue;
+
+            var rt = panel.GetComponent<RectTransform>();
+            var csf = panel.GetComponent<ContentSizeFitter>();
+            fitterEnabled[panel] = csf != null && csf.enabled;
+
+            float current = rt != null ? rt.sizeDelta.y : 0f;
+            float natural = (i < naturalHeights.Count && naturalHeights[i] > 1f) ? naturalHeights[i] : current;
+            if (natural <= 1f) natural = current;
+            heights[panel] = natural;
+
+            var cg = panel.GetComponent<CanvasGroup>();
+            if (cg == null) cg = panel.AddComponent<CanvasGroup>();
+            groups[panel] = cg;
+        }
+    }
+
+    // Выбор модели вручную (0 — одношнековая, 1 — двухшнековая).
+    public void OnModelChanged(int index)
+    {
+        Apply(index);
+    }
+
+    // При выборе марки экструдера модель подстраивается под её тип.
+    public void OnExtruderChanged(int index)
+    {
+        if (extruderDropdown == null) return;
+
+        var options = extruderDropdown.options;
+        if (index < 0 || index >= options.Count) return;
+
+        string brand = options[index].text;
+        string modelName;
+        try
+        {
+            modelName = DropdownDatas.DB.GetMathModelName(brand);
+        }
+        catch (System.Exception e)
+        {
+            Debug.Log("ExtruderModelSwitcher: не удалось определить модель: " + e.Message);
+            return;
+        }
+
+        int want = DatabaseCollectData.IsDualModel(modelName) ? 1 : 0;
+        if (modelDropdown != null && modelDropdown.value != want)
+        {
+            modelDropdown.SetValueWithoutNotify(want);
+        }
+
+        Apply(want);
+    }
+
+    private void Apply(int index)
+    {
+        Prepare();
+
+        bool isDual = index != 0;
+
+        // Сохранение/восстановление записей в БД выбирает ключи по этой модели.
+        DropdownDatas.DB.IsDualSelected = isDual;
+
+        SetPanelsVisible(singlePanels, !isDual);
+        SetPanelsVisible(dualPanels, isDual);
+
+        RebuildLayout();
+    }
+
+    private void SetPanelsVisible(List<GameObject> panels, bool visible)
+    {
+        for (int i = 0; i < panels.Count; i++)
+        {
+            SetVisible(panels[i], visible);
+        }
+    }
+
+    private void SetVisible(GameObject panel, bool visible)
+    {
+        if (panel == null) return;
+
+        var rt = panel.GetComponent<RectTransform>();
+        var csf = panel.GetComponent<ContentSizeFitter>();
+
+        CanvasGroup cg;
+        if (!groups.TryGetValue(panel, out cg) || cg == null)
+        {
+            cg = panel.GetComponent<CanvasGroup>();
+            if (cg == null) cg = panel.AddComponent<CanvasGroup>();
+            groups[panel] = cg;
+        }
+
+        if (visible)
+        {
+            if (csf != null)
+            {
+                bool wasEnabled;
+                csf.enabled = fitterEnabled.TryGetValue(panel, out wasEnabled) ? wasEnabled : true;
+            }
+
+            if (rt != null && heights.TryGetValue(panel, out float height) && height > 0f)
+            {
+                rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            }
+
+            cg.alpha = 1f;
+            cg.blocksRaycasts = true;
+            cg.interactable = true;
+        }
+        else
+        {
+            if (csf != null)
+            {
+                csf.enabled = false;
+            }
+
+            if (rt != null)
+            {
+                rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 0f);
+            }
+
+            cg.alpha = 0f;
+            cg.blocksRaycasts = false;
+            cg.interactable = false;
+        }
+    }
+
+    private void RebuildLayout()
+    {
+        for (int i = 0; i < dualPanels.Count; i++)
+        {
+            RebuildParent(dualPanels[i]);
+        }
+
+        for (int i = 0; i < singlePanels.Count; i++)
+        {
+            RebuildParent(singlePanels[i]);
+        }
+    }
+
+    private static void RebuildParent(GameObject panel)
+    {
+        if (panel == null || panel.transform.parent == null) return;
+
+        var groups = panel.transform.parent.GetComponentsInParent<VerticalLayoutGroup>();
+        for (int i = 0; i < groups.Length; i++)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(groups[i].transform as RectTransform);
+        }
+    }
+}
