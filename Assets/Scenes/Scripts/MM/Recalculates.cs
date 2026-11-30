@@ -1,7 +1,6 @@
-﻿using Extruder;
+using Extruder;
 using Program;
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -10,11 +9,23 @@ using Types;
 using UnityEngine;
 using Vector = System.Numerics.Vector2;
 
+// Выводит результаты расчёта сценария. Обе модели (Single/Dual) используют один
+// и тот же набор элементов формы:
+//   * текстовый блок G / Id / Fs / Dmix (обучаемый и инструктор),
+//   * тренды G, Id, Fs, Dmix,
+//   * графики P(Z) и T(Z) — у Dual две серии (шнек 1 и шнек 2),
+//   * рабочую точку «расход — давление» в головке,
+//   * таблицу Z-P-T и журнал.
+// Модель влияет только на источник данных (QPT+DIE или QPTDual+RectanDual)
+// и на состав колонок таблиц, который задаётся в ApplyTableColumns.
+// График степени заполнения канала (X) считается только в одношнековой модели,
+// поэтому для Dual он скрывается.
 public class Recalculates : MonoBehaviour
 {
     [SerializeField] private EntryValuePanel _entrPanel;
     [SerializeField] private CurrTimeUpdate _operTime;
 
+    ////////// Ввод: общие поля панели управления //////////
     [SerializeField] private TMP_Text _shnekSpeed;
     [SerializeField] private TMP_Text _shnekSpeedTarget;
     [SerializeField] private TMP_Text _voronkaSpeed;
@@ -36,8 +47,9 @@ public class Recalculates : MonoBehaviour
     [SerializeField] private TMP_Text _tempDopLabel22;
     [SerializeField] private MeasuringtTemp _measTemp2;
 
-    // Третья зона термостатирования корпуса — используется только моделью Dual
-    // (у двухшнекового экструдера по умолчанию 3 зоны корпуса, а не 2).
+    // Третья зона термостатирования корпуса — есть только у двухшнекового
+    // экструдера. Необязательное поле: если не привязано, температура берётся
+    // из данных формы (CollectData) без возможности правки на панели.
     [SerializeField] private TMP_Text _temp3;
     [SerializeField] private TMP_Text _tempTarget3;
     [SerializeField] private TMP_Text _tempDopLabel31;
@@ -46,6 +58,7 @@ public class Recalculates : MonoBehaviour
 
     [SerializeField] private TMP_Text       _scenarioLabel;
 
+    ////////// Вывод обучаемого //////////
     [SerializeField] private TMP_Text       _resText;
 
     [SerializeField] private WindowGraph    _GTrendGraph;
@@ -61,6 +74,7 @@ public class Recalculates : MonoBehaviour
 
     [SerializeField] private TableManager   _logTabel;
 
+    ////////// Вывод инструктора //////////
     [SerializeField] private TMP_Text       _resTextInstructor;
 
     [SerializeField] private WindowGraph    _GTrendGraphInstructor;
@@ -75,57 +89,29 @@ public class Recalculates : MonoBehaviour
 
     [SerializeField] private TableManager   _logTabelInstructor;
 
-    ////////// Dual (двухшнековый экструдер) //////////
-    [SerializeField] private TMP_Text       _resTextDual;
-
-    [SerializeField] private WindowGraph    _GTrendGraphDual;
-    [SerializeField] private WindowGraph    _IdTrendGraphDual;
-    [SerializeField] private WindowGraph    _FsTrendGraphDual;
-    [SerializeField] private WindowGraph    _YTrendGraphDual;
-
-    [SerializeField] private WindowGraph    _PGraphDual;
-    [SerializeField] private WindowGraph    _TGraphDual;
-    [SerializeField] private TableManager   _XPTTabelDual;
-    [SerializeField] private TableManager   _XPT_aTabelDual;
-
-    [SerializeField] private TableManager   _logTabelDual;
-
-    [SerializeField] private TMP_Text       _resTextDualInstructor;
-
-    [SerializeField] private WindowGraph    _GTrendGraphDualInstructor;
-    [SerializeField] private WindowGraph    _IdTrendGraphDualInstructor;
-    [SerializeField] private WindowGraph    _FsTrendGraphDualInstructor;
-    [SerializeField] private WindowGraph    _YTrendGraphDualInstructor;
-
-    [SerializeField] private WindowGraph    _PGraphDualInstructor;
-    [SerializeField] private WindowGraph    _TGraphDualInstructor;
-    [SerializeField] private TableManager   _XPTTabelDualInstructor;
-    [SerializeField] private TableManager   _XPT_aTabelDualInstructor;
-
-    [SerializeField] private TableManager   _logTabelDualInstructor;
-
-    // Переключают видимость панелей обучаемого/инструктора в зависимости
-    // от выбранной модели экструдера (Single/Dual).
-    [SerializeField] private GameObject     _singlePanel;
-    [SerializeField] private GameObject     _singlePanelInstructor;
-    [SerializeField] private GameObject     _dualPanel;
-    [SerializeField] private GameObject     _dualPanelInstructor;
-
     [SerializeField] private CollectData collectData;
 
     [SerializeField] private CreateDuplicates _createDuplicates;
 
     private QPT_DIE_Adapter _qdAdapter =  new QPT_DIE_Adapter();
 
+    // Заголовки журнала: общие колонки и температура третьей зоны корпуса,
+    // которая есть только у двухшнековой модели.
+    private static readonly string[] LogBaseHeaders =
+    {
+        "Время", "N,об/мин", "Tb1,°C", "Tb2,°C"
+    };
+    private static readonly int[] LogBasePrecisions = { -1, 2, 2, 2 };
+
+    private static readonly string[] LogTailHeaders =
+    {
+        "G,кг/ч", "ΔG,%", "Id,%", "ΔId,%", "Fs", "ΔFs,%", "Dmix", "ΔDmix,%"
+    };
+    private static readonly int[] LogTailPrecisions = { 2, 2, 2, 2, 2, 2, 2, 2 };
+
     void Start()
     {
         _entrPanel.OnChangeVal += EntrPanelOnChangeVal;
-
-        /// Show G Id Fs Trend Graphs
-        //_GTrendGraph .AddData(new Vector(0, 0));
-        //_YTrendGraph .AddData(new Vector(0, 0));
-        //_IdTrendGraph.AddData(new Vector(0, 0));
-        //_FsTrendGraph.AddData(new Vector(0, 0));
     }
 
     public void SetInitData()
@@ -137,7 +123,9 @@ public class Recalculates : MonoBehaviour
         Train train = initData.train;
 
         bool isDual = initData.model == ExtruderModel.Dual;
-        SetPanelsVisible(isDual);
+
+        ApplyTableColumns(initData.model);
+        ApplyWidgetsForModel(isDual);
 
         _scenarioLabel.text = $"{train.G0:f2}\n" +
                               $"{train.Id_max:f2}\n" +
@@ -146,52 +134,82 @@ public class Recalculates : MonoBehaviour
 
         _operTime.SetTime(TimeSpan.FromMinutes(train.Time));
 
+        // Тренды G / Id / Fs / Dmix одинаковы для обеих моделей.
+        SetYMaxLine(_GTrendGraph, train.G0);
+        SetYMaxLine(_YTrendGraph, train.Is0);
+        SetYMaxLine(_IdTrendGraph, train.Id_max);
+        SetYMaxLine(_FsTrendGraph, train.Fs_max);
+
+        SetYMaxLine(_GTrendGraphInstructor, train.G0);
+        SetYMaxLine(_YTrendGraphInstructor, train.Is0);
+        SetYMaxLine(_IdTrendGraphInstructor, train.Id_max);
+        SetYMaxLine(_FsTrendGraphInstructor, train.Fs_max);
+
+        // Общие поля ввода показывают параметры выбранной модели.
         if (isDual)
         {
-            SetYMaxLine(_GTrendGraphDual, train.G0);
-            SetYMaxLine(_YTrendGraphDual, train.Is0);
-            SetYMaxLine(_IdTrendGraphDual, train.Id_max);
-            SetYMaxLine(_FsTrendGraphDual, train.Fs_max);
-
-            SetYMaxLine(_GTrendGraphDualInstructor, train.G0);
-            SetYMaxLine(_YTrendGraphDualInstructor, train.Is0);
-            SetYMaxLine(_IdTrendGraphDualInstructor, train.Id_max);
-            SetYMaxLine(_FsTrendGraphDualInstructor, train.Fs_max);
-
-            if (_shnekSpeed != null) _shnekSpeed.text = initData.dataDual.N_.ToString();
-            RecalcShnekSpeed();
-            if (_temp1 != null) _temp1.text = initData.cylinderDual[0].T_W_k_.ToString();
-            SetTempTarget1();
-            if (_temp2 != null) _temp2.text = initData.cylinderDual[1].T_W_k_.ToString();
-            SetTempTarget2();
-            if (_temp3 != null) _temp3.text = initData.cylinderDual[2].T_W_k_.ToString();
-            SetTempTarget3();
+            ShowInputValues(initData.dataDual.N_, initData.cylinderDual);
         }
         else
         {
-            SetYMaxLine(_GTrendGraph, train.G0);
-            SetYMaxLine(_YTrendGraph, train.Is0);
-            SetYMaxLine(_IdTrendGraph, train.Id_max);
-            SetYMaxLine(_FsTrendGraph, train.Fs_max);
-
-            SetYMaxLine(_GTrendGraphInstructor, train.G0);
-            SetYMaxLine(_YTrendGraphInstructor, train.Is0);
-            SetYMaxLine(_IdTrendGraphInstructor, train.Id_max);
-            SetYMaxLine(_FsTrendGraphInstructor, train.Fs_max);
-
-            if (_shnekSpeed != null) _shnekSpeed.text = initData.data.N_.ToString();
-            RecalcShnekSpeed();
-            if (_temp1 != null) _temp1.text = initData.cyl[0].T_W_k_.ToString();
-            SetTempTarget1();
-            if (_temp2 != null) _temp2.text = initData.cyl[1].T_W_k_.ToString();
-            SetTempTarget2();
+            ShowInputValues(initData.data.N_, initData.cyl);
         }
 
         RecalcOutData();
     }
 
-    // Виджеты dual-панели могут быть не привязаны (single-конфигурация сцены) —
-    // обращение к ним не должно ломать расчёт.
+    // Показывает в общих полях панели обороты червяка и температуры зон корпуса.
+    void ShowInputValues(double screwSpeed, TypesDual.CYLINDER[] cylinders)
+    {
+        if (_shnekSpeed != null)
+        {
+            _shnekSpeed.text = screwSpeed.ToString();
+            RecalcShnekSpeed();
+        }
+
+        SetTempText(_temp1, cylinders, 0);
+        SetTempTarget1();
+
+        SetTempText(_temp2, cylinders, 1);
+        SetTempTarget2();
+
+        SetTempText(_temp3, cylinders, 2);
+        SetTempTarget3();
+    }
+
+    void ShowInputValues(double screwSpeed, CYLINDER[] cylinders)
+    {
+        if (_shnekSpeed != null)
+        {
+            _shnekSpeed.text = screwSpeed.ToString();
+            RecalcShnekSpeed();
+        }
+
+        SetTempText(_temp1, cylinders, 0);
+        SetTempTarget1();
+
+        SetTempText(_temp2, cylinders, 1);
+        SetTempTarget2();
+
+        // Третьей зоны у одношнековой модели нет — поле не трогаем.
+    }
+
+    private static void SetTempText(TMP_Text text, TypesDual.CYLINDER[] cylinders, int index)
+    {
+        if (text == null || cylinders == null || index >= cylinders.Length) return;
+
+        text.text = cylinders[index].T_W_k_.ToString();
+    }
+
+    private static void SetTempText(TMP_Text text, CYLINDER[] cylinders, int index)
+    {
+        if (text == null || cylinders == null || index >= cylinders.Length) return;
+
+        text.text = cylinders[index].T_W_k_.ToString();
+    }
+
+    // Непривязанные виджеты (например, в конфигурации сцены без них)
+    // не должны ломать расчёт.
     private static void SetYMaxLine(WindowGraph graph, double value)
     {
         if (graph != null)
@@ -200,103 +218,105 @@ public class Recalculates : MonoBehaviour
         }
     }
 
-    // Показывает панель, соответствующую выбранной модели, и прячет другую.
-    void SetPanelsVisible(bool isDual)
+    // Приводит одну и ту же таблицу к набору колонок текущей модели.
+    void ApplyTableColumns(ExtruderModel model)
     {
-        if (_singlePanel != null) _singlePanel.SetActive(!isDual);
-        if (_singlePanelInstructor != null) _singlePanelInstructor.SetActive(!isDual);
-        if (_dualPanel != null) _dualPanel.SetActive(isDual);
-        if (_dualPanelInstructor != null) _dualPanelInstructor.SetActive(isDual);
+        bool isDual = model == ExtruderModel.Dual;
 
-        if (_temp3 != null) _temp3.transform.parent.gameObject.SetActive(isDual);
+        List<string> logHeaders = new List<string>(LogBaseHeaders);
+        List<int> logPrecisions = new List<int>(LogBasePrecisions);
+
+        if (isDual)
+        {
+            // У двухшнековой модели три зоны термостатирования корпуса.
+            logHeaders.Add("Tb3,°C");
+            logPrecisions.Add(2);
+        }
+
+        logHeaders.AddRange(LogTailHeaders);
+        logPrecisions.AddRange(LogTailPrecisions);
+
+        _logTabel?.SetColumns(logHeaders, logPrecisions);
+        _logTabelInstructor?.SetColumns(logHeaders, logPrecisions);
+
+        // Таблица Z-P-T: у Single есть степень заполнения канала (Ws),
+        // у Dual её нет, зато есть вторая серия по второму шнеку.
+        if (isDual)
+        {
+            _XPTTabel?.SetColumns(
+                new List<string> { "L,мм", "Шнек", "P,МПа", "T,°C" },
+                new List<int> { -1, -1, 2, 1 });
+        }
+        else
+        {
+            _XPTTabel?.SetColumns(
+                new List<string> { "L,мм", "Ws,мм", "P,МПа", "T,°C" },
+                new List<int> { -1, 1, 2, 1 });
+        }
+    }
+
+    // Показывает только те виджеты, для которых у модели есть данные.
+    void ApplyWidgetsForModel(bool isDual)
+    {
+        // Степень заполнения канала расплавом вычисляется только у Single.
+        SetActive(_XGraph, !isDual);
+        SetActive(_XGraphInstructor, !isDual);
+    }
+
+    private static void SetActive(Component component, bool active)
+    {
+        if (component == null) return;
+        if (component.gameObject.activeSelf != active)
+        {
+            component.gameObject.SetActive(active);
+        }
     }
 
     void Clear()
     {
-        /// Show res
-        if (_resText != null)
-        {
-            _resText.text = $"{0:f2}\n" +
-                            $"{0:f2}\n" +
-                            $"{0:f2}\n" +
-                            $"{0:f2}\n";
-        }
-        if (_resTextInstructor != null)
-        {
-            _resTextInstructor.text = $"{0:f2}\n" +
-                                      $"{0d:f2}\n" +
-                                      $"{0:f2}\n" +
-                                      $"{0:f2}\n";
-        }
+        ClearResText(_resText);
+        ClearResText(_resTextInstructor);
 
-        //Обучаемый
         ClearGraph(_GTrendGraph);
         ClearGraph(_IdTrendGraph);
         ClearGraph(_FsTrendGraph);
         ClearGraph(_YTrendGraph);
-
         ClearGraph(_XGraph);
         ClearGraph(_PGraph);
         ClearGraph(_TGraph);
         ClearGraph(_WorkDotGraph);
         ClearTable(_XPTTabel);
-
         ClearTable(_logTabel);
 
-        //Инструктор
         ClearGraph(_GTrendGraphInstructor);
         ClearGraph(_IdTrendGraphInstructor);
         ClearGraph(_FsTrendGraphInstructor);
         ClearGraph(_YTrendGraphInstructor);
-
         ClearGraph(_XGraphInstructor);
         ClearGraph(_PGraphInstructor);
         ClearGraph(_TGraphInstructor);
         ClearGraph(_WorkDotGraphInstructor);
-
         ClearTable(_logTabelInstructor);
+    }
 
-        /// Dual - res (виджеты панели Dual могут быть не привязаны)
-        if (_resTextDual != null)
-        {
-            _resTextDual.text = $"{0:f2}\n" +
-                                $"{0:f2}\n" +
-                                $"{0:f2}\n" +
-                                $"{0:f2}\n";
-        }
-        if (_resTextDualInstructor != null)
-        {
-            _resTextDualInstructor.text = $"{0:f2}\n" +
-                                          $"{0d:f2}\n" +
-                                          $"{0:f2}\n" +
-                                          $"{0:f2}\n";
-        }
+    private static void ClearResText(TMP_Text text)
+    {
+        if (text == null) return;
 
-        //Dual - Обучаемый
-        ClearGraph(_GTrendGraphDual);
-        ClearGraph(_IdTrendGraphDual);
-        ClearGraph(_FsTrendGraphDual);
-        ClearGraph(_YTrendGraphDual);
+        text.text = $"{0:f2}\n" +
+                    $"{0:f2}\n" +
+                    $"{0:f2}\n" +
+                    $"{0:f2}\n";
+    }
 
-        ClearGraph(_PGraphDual);
-        ClearGraph(_TGraphDual);
-        ClearTable(_XPTTabelDual);
-        ClearTable(_XPT_aTabelDual);
+    private static void ShowResText(TMP_Text text, float g, float id, float fs, float y)
+    {
+        if (text == null) return;
 
-        ClearTable(_logTabelDual);
-
-        //Dual - Инструктор
-        ClearGraph(_GTrendGraphDualInstructor);
-        ClearGraph(_IdTrendGraphDualInstructor);
-        ClearGraph(_FsTrendGraphDualInstructor);
-        ClearGraph(_YTrendGraphDualInstructor);
-
-        ClearGraph(_PGraphDualInstructor);
-        ClearGraph(_TGraphDualInstructor);
-        ClearTable(_XPTTabelDualInstructor);
-        ClearTable(_XPT_aTabelDualInstructor);
-
-        ClearTable(_logTabelDualInstructor);
+        text.text = $"{g:f2}\n" +
+                    $"{id:f2}\n" +
+                    $"{fs:f2}\n" +
+                    $"{y:f2}\n";
     }
 
     private static void ClearGraph(WindowGraph graph)
@@ -318,7 +338,7 @@ public class Recalculates : MonoBehaviour
         }
         else if (valText == _voronkaSpeed)
         {
-            _voronkaSpeedTarget.text = _voronkaSpeed.text;
+            if (_voronkaSpeedTarget != null) _voronkaSpeedTarget.text = _voronkaSpeed.text;
             RecalcVoronkaFr();
         }
         else if (valText == _voronkaFr)
@@ -327,7 +347,7 @@ public class Recalculates : MonoBehaviour
         }
         else if (valText == _knifeSpeed)
         {
-            _knifeSpeedTarget.text = _knifeSpeed.text;
+            if (_knifeSpeedTarget != null) _knifeSpeedTarget.text = _knifeSpeed.text;
             RecalcKnifeFr();
         }
         else if (valText == _knifeFr)
@@ -352,199 +372,270 @@ public class Recalculates : MonoBehaviour
     }
 
     //////////////// RECALC OUT DATA ////////////////
+
+    // Пересчёт выходных данных для текущей модели. Источник данных разный,
+    // а все результаты выводятся в общие виджеты.
     void RecalcOutData()
     {
-        if (_qdAdapter.initData.model == ExtruderModel.Dual)
+        if (_qdAdapter.initData == null) return;
+
+        RecalcOutDataAsync();
+    }
+
+    async void RecalcOutDataAsync()
+    {
+        InitData initData = _qdAdapter.initData;
+        bool isDual = initData.model == ExtruderModel.Dual;
+
+        if (isDual)
         {
-            RecalcOutDataDualAsync();
+            ApplyInputsDual(initData);
+            await Task.Run(() => _qdAdapter.initDual());
         }
         else
         {
-            RecalcOutDataSingleAsync();
+            ApplyInputsSingle(initData);
+            await Task.Run(() => _qdAdapter.init());
         }
-    }
-
-    async void RecalcOutDataSingleAsync()
-    {
-        _qdAdapter.initData.data.N_       = Math.Max(double.Parse(_shnekSpeed.text), 0.1);
-        _qdAdapter.initData.cyl[0].T_W_k_ = double.Parse(_temp1.text);
-        _qdAdapter.initData.cyl[1].T_W_k_ = double.Parse(_temp2.text);
-        await Task.Run(() => _qdAdapter.init());
 
         Train train = _qdAdapter.initData.train;
-        float g = G();
+
+        float g = isDual ? GDual() : G();
         float dG = g / (float)Math.Max(train.G0, 1e-5) * 100 - 100;
-        float id = Id();
+        float id = isDual ? IdDual() : Id();
         float dId = Math.Max(id / (float)train.Id_max * 100 - 100, 0);
-        float fs = Fs();
+        float fs = isDual ? FsDual() : Fs();
         float dFs = Math.Max(fs / (float)train.Fs_max * 100 - 100, 0);
-        float y = Dmix();
+        float y = isDual ? DmixDual() : Dmix();
         float dY = y / (float)Math.Max(train.Is0, 1e-5) * 100 - 100;
 
-        _createDuplicates.setTransitionValue(id);
-        Debug.Log(id);
+        if (_createDuplicates != null) _createDuplicates.setTransitionValue(id);
 
-        /// Show res
-        _resText.text = $"{g:f2}\n" +
-                        $"{id:f2}\n" +
-                        $"{fs:f2}\n" +
-                        $"{y:f2}\n";
-        _resTextInstructor.text = $"{g:f2}\n" +
-                                  $"{id:f2}\n" +
-                                  $"{fs:f2}\n" +
-                                  $"{y:f2}\n";
+        /// Показатели качества процесса
+        ShowResText(_resText, g, id, fs, y);
+        ShowResText(_resTextInstructor, g, id, fs, y);
 
-        /// Show X P T WorkDot Graphs
-        _XGraph.SetData(_qdAdapter.qpt.XZ.Last());
-        _PGraph.SetData(_qdAdapter.qpt.PZ.Last());
-        _TGraph.SetData(_qdAdapter.qpt.TZ.Last());
+        /// Графики P(Z), T(Z) и степень заполнения X
+        if (isDual)
+        {
+            var dual = _qdAdapter.qptDual;
 
-        _XGraphInstructor.SetData(_qdAdapter.qpt.XZ.Last());
-        _PGraphInstructor.SetData(_qdAdapter.qpt.PZ.Last());
-        _TGraphInstructor.SetData(_qdAdapter.qpt.TZ.Last());
+            SetGraphData(_PGraph, LastOrNull(dual.PZ), LastOrNull(dual.PZ_a));
+            SetGraphData(_TGraph, LastOrNull(dual.TZ), LastOrNull(dual.TZ_a));
+            SetGraphData(_PGraphInstructor, LastOrNull(dual.PZ), LastOrNull(dual.PZ_a));
+            SetGraphData(_TGraphInstructor, LastOrNull(dual.TZ), LastOrNull(dual.TZ_a));
+        }
+        else
+        {
+            var single = _qdAdapter.qpt;
 
+            SetGraphData(_PGraph, LastOrNull(single.PZ), null);
+            SetGraphData(_TGraph, LastOrNull(single.TZ), null);
+            SetGraphData(_XGraph, LastOrNull(single.XZ), null);
+
+            SetGraphData(_PGraphInstructor, LastOrNull(single.PZ), null);
+            SetGraphData(_TGraphInstructor, LastOrNull(single.TZ), null);
+            SetGraphData(_XGraphInstructor, LastOrNull(single.XZ), null);
+        }
+
+        /// Рабочая точка «расход — давление»
         List<Vector> mt = new List<Vector>();
         List<Vector> tout = new List<Vector>();
-        for (int i = 0; i <= _qdAdapter.die.Res.n_Q; i++)
+        BuildWorkPoints(isDual, mt, tout);
+        SetGraphData(_WorkDotGraph, mt, tout);
+        SetGraphData(_WorkDotGraphInstructor, mt, tout);
+
+        /// Таблица Z-P-T
+        List<List<object>> xptRows = new List<List<object>>();
+        if (isDual)
         {
-            mt.Add(  new((float)(_qdAdapter.die.M_Q[i] * 1e2), (float)_qdAdapter.die.Res.MP[i]));
-            tout.Add(new((float)(_qdAdapter.die.M_Q[i] * 1e2), (float)_qdAdapter.die.M_P[i]));
+            AppendXptRows(xptRows, LastOrNull(_qdAdapter.qptDual.ZXPT), true, "1");
+            AppendXptRows(xptRows, LastOrNull(_qdAdapter.qptDual.ZXPT_a), true, "2");
         }
-        _WorkDotGraph.SetData(mt, tout);
-        _WorkDotGraphInstructor.SetData(mt, tout);
-
-        /// Show X P T Table
-        _XPTTabel.SetData(_qdAdapter.qpt.ZXPT.Last());
-
-        /// Show G Id Fs Y Trend Graphs
-        _GTrendGraph .AddData(new Vector((float)_operTime.GetMin(), g));
-        _IdTrendGraph.AddData(new Vector((float)_operTime.GetMin(), id));
-        _FsTrendGraph.AddData(new Vector((float)_operTime.GetMin(), fs));
-        _YTrendGraph .AddData(new Vector((float)_operTime.GetMin(), y));
-
-        _GTrendGraphInstructor .AddData(new Vector((float)_operTime.GetMin(), g));
-        _IdTrendGraphInstructor.AddData(new Vector((float)_operTime.GetMin(), id));
-        _FsTrendGraphInstructor.AddData(new Vector((float)_operTime.GetMin(), fs));
-        _YTrendGraphInstructor .AddData(new Vector((float)_operTime.GetMin(), y));
-
-        /// Log 
-        _logTabel.AddData(new List<object>
+        else
         {
-            _operTime.GetTimeStr(),
-            _qdAdapter.initData.data.N_,
-            _qdAdapter.initData.cyl[0].T_W_k_,
-            _qdAdapter.initData.cyl[1].T_W_k_,
-            g,
-            dG,
-            id,
-            dId,
-            fs,
-            dFs,
-            y,
-            dY
-        });
+            AppendXptRows(xptRows, LastOrNull(_qdAdapter.qpt.ZXPT), false, null);
+        }
+        _XPTTabel?.SetData(xptRows);
 
-        _logTabelInstructor.AddData(new List<object>
-        {
-            _operTime.GetTimeStr(),
-            _qdAdapter.initData.data.N_,
-            _qdAdapter.initData.cyl[0].T_W_k_,
-            _qdAdapter.initData.cyl[1].T_W_k_,
-            g,
-            dG,
-            id,
-            dId,
-            fs,
-            dFs,
-            y,
-            dY
-        });
+        /// Тренды G / Id / Fs / Dmix
+        float minutes = (float)_operTime.GetMin();
+
+        _GTrendGraph?.AddData(new Vector(minutes, g));
+        _IdTrendGraph?.AddData(new Vector(minutes, id));
+        _FsTrendGraph?.AddData(new Vector(minutes, fs));
+        _YTrendGraph?.AddData(new Vector(minutes, y));
+
+        _GTrendGraphInstructor?.AddData(new Vector(minutes, g));
+        _IdTrendGraphInstructor?.AddData(new Vector(minutes, id));
+        _FsTrendGraphInstructor?.AddData(new Vector(minutes, fs));
+        _YTrendGraphInstructor?.AddData(new Vector(minutes, y));
+
+        /// Журнал
+        List<object> logRow = BuildLogRow(isDual, g, dG, id, dId, fs, dFs, y, dY);
+
+        _logTabel?.AddData(logRow);
+        _logTabelInstructor?.AddData(logRow);
     }
 
-    async void RecalcOutDataDualAsync()
+    // Переносит значения из общих полей панели в данные одношнековой модели.
+    void ApplyInputsSingle(InitData initData)
     {
-        _qdAdapter.initData.dataDual.N_          = Math.Max(double.Parse(_shnekSpeed.text), 0.1);
-        _qdAdapter.initData.cylinderDual[0].T_W_k_ = double.Parse(_temp1.text);
-        _qdAdapter.initData.cylinderDual[1].T_W_k_ = double.Parse(_temp2.text);
-        if (_temp3 != null)
+        initData.data.N_ = Math.Max(ParseDouble(_shnekSpeed, initData.data.N_), 0.1);
+
+        if (initData.cyl.Length > 0)
         {
-            _qdAdapter.initData.cylinderDual[2].T_W_k_ = double.Parse(_temp3.text);
+            initData.cyl[0].T_W_k_ = ParseDouble(_temp1, initData.cyl[0].T_W_k_);
         }
-        await Task.Run(() => _qdAdapter.initDual());
-
-        Train train = _qdAdapter.initData.train;
-        float g = GDual();
-        float dG = g / (float)Math.Max(train.G0, 1e-5) * 100 - 100;
-        float id = IdDual();
-        float dId = Math.Max(id / (float)train.Id_max * 100 - 100, 0);
-        float fs = FsDual();
-        float dFs = Math.Max(fs / (float)train.Fs_max * 100 - 100, 0);
-        float y = DmixDual();
-        float dY = y / (float)Math.Max(train.Is0, 1e-5) * 100 - 100;
-
-        _createDuplicates.setTransitionValue(id);
-
-        /// Show res (виджеты панели Dual могут быть не привязаны)
-        if (_resTextDual != null)
+        if (initData.cyl.Length > 1)
         {
-            _resTextDual.text = $"{g:f2}\n" +
-                                $"{id:f2}\n" +
-                                $"{fs:f2}\n" +
-                                $"{y:f2}\n";
+            initData.cyl[1].T_W_k_ = ParseDouble(_temp2, initData.cyl[1].T_W_k_);
         }
-        if (_resTextDualInstructor != null)
+    }
+
+    // Переносит значения из общих полей панели в данные двухшнековой модели.
+    // Непривязанные поля (например, третья зона) оставляют значение из формы.
+    void ApplyInputsDual(InitData initData)
+    {
+        initData.dataDual.N_ = Math.Max(ParseDouble(_shnekSpeed, initData.dataDual.N_), 0.1);
+
+        if (initData.cylinderDual.Length > 0)
         {
-            _resTextDualInstructor.text = $"{g:f2}\n" +
-                                          $"{id:f2}\n" +
-                                          $"{fs:f2}\n" +
-                                          $"{y:f2}\n";
+            initData.cylinderDual[0].T_W_k_ = ParseDouble(_temp1, initData.cylinderDual[0].T_W_k_);
+        }
+        if (initData.cylinderDual.Length > 1)
+        {
+            initData.cylinderDual[1].T_W_k_ = ParseDouble(_temp2, initData.cylinderDual[1].T_W_k_);
+        }
+        if (initData.cylinderDual.Length > 2)
+        {
+            initData.cylinderDual[2].T_W_k_ = ParseDouble(_temp3, initData.cylinderDual[2].T_W_k_);
+        }
+    }
+
+    private static double ParseDouble(TMP_Text text, double fallback)
+    {
+        if (text == null) return fallback;
+
+        return double.TryParse(text.text, out double value) ? value : fallback;
+    }
+
+    // Рабочая точка головки: у обеих моделей это зависимость давления от расхода.
+    void BuildWorkPoints(bool isDual, List<Vector> mt, List<Vector> tout)
+    {
+        if (isDual)
+        {
+            var rectan = _qdAdapter.rectanDual;
+            AppendWorkPoints(mt, tout, rectan.M_Q, rectan.M_P, rectan.Res.MP, rectan.Res.n_Q);
+        }
+        else
+        {
+            var die = _qdAdapter.die;
+            AppendWorkPoints(mt, tout, die.M_Q, die.M_P, die.Res.MP, die.Res.n_Q);
+        }
+    }
+
+    private static void AppendWorkPoints(List<Vector> mt, List<Vector> tout,
+                                         double[] mQ, double[] mP, double[] resMP, int nQ)
+    {
+        // Массивы могут быть не заполнены, если расчёт модели не состоялся.
+        if (mQ == null || mP == null || resMP == null) return;
+
+        int count = Math.Min(nQ, Math.Min(mQ.Length, Math.Min(mP.Length, resMP.Length)) - 1);
+        for (int i = 0; i <= count; i++)
+        {
+            mt.Add(  new((float)(mQ[i] * 1e2), (float)resMP[i]));
+            tout.Add(new((float)(mQ[i] * 1e2), (float)mP[i]));
+        }
+    }
+
+    // Таблица Z-P-T. Single: [Z, X_PL, P, T]; Dual: [Z, P, T] плюс метка шнека.
+    private static void AppendXptRows(List<List<object>> rows, List<List<double>> source, bool isDual, string screwNumber)
+    {
+        if (source == null) return;
+
+        foreach (List<double> row in source)
+        {
+            if (row == null) continue;
+
+            if (isDual)
+            {
+                if (row.Count < 3) continue;
+                rows.Add(new List<object> { row[0], screwNumber, row[1], row[2] });
+            }
+            else
+            {
+                if (row.Count < 4) continue;
+                rows.Add(new List<object> { row[0], row[1], row[2], row[3] });
+            }
+        }
+    }
+
+    // Строка журнала: у Dual три зоны корпуса, у Single — две.
+    List<object> BuildLogRow(bool isDual, float g, float dG, float id, float dId,
+                             float fs, float dFs, float y, float dY)
+    {
+        InitData initData = _qdAdapter.initData;
+        List<object> row = new List<object> { _operTime.GetTimeStr() };
+
+        if (isDual)
+        {
+            row.Add(initData.dataDual.N_);
+            for (int i = 0; i < 3; ++i)
+            {
+                row.Add(i < initData.cylinderDual.Length ? initData.cylinderDual[i].T_W_k_ : 0d);
+            }
+        }
+        else
+        {
+            row.Add(initData.data.N_);
+            for (int i = 0; i < 2; ++i)
+            {
+                row.Add(i < initData.cyl.Length ? initData.cyl[i].T_W_k_ : 0d);
+            }
         }
 
-        /// Show P T Graphs (для шнека 1 и шнека 2)
-        if (_PGraphDual != null) _PGraphDual.SetData(_qdAdapter.qptDual.PZ.Last(), _qdAdapter.qptDual.PZ_a.Last());
-        if (_TGraphDual != null) _TGraphDual.SetData(_qdAdapter.qptDual.TZ.Last(), _qdAdapter.qptDual.TZ_a.Last());
+        row.Add(g);
+        row.Add(dG);
+        row.Add(id);
+        row.Add(dId);
+        row.Add(fs);
+        row.Add(dFs);
+        row.Add(y);
+        row.Add(dY);
 
-        if (_PGraphDualInstructor != null) _PGraphDualInstructor.SetData(_qdAdapter.qptDual.PZ.Last(), _qdAdapter.qptDual.PZ_a.Last());
-        if (_TGraphDualInstructor != null) _TGraphDualInstructor.SetData(_qdAdapter.qptDual.TZ.Last(), _qdAdapter.qptDual.TZ_a.Last());
+        return row;
+    }
 
-        /// Show X P T Table (для шнека 1 и шнека 2)
-        if (_XPTTabelDual != null) _XPTTabelDual.SetData(_qdAdapter.qptDual.ZXPT.Last());
-        if (_XPT_aTabelDual != null) _XPT_aTabelDual.SetData(_qdAdapter.qptDual.ZXPT_a.Last());
+    // Единая точка вывода графиков: вторая серия необязательна.
+    private static void SetGraphData(WindowGraph graph, List<Vector> first, List<Vector> second)
+    {
+        if (graph == null) return;
 
-        if (_XPTTabelDualInstructor != null) _XPTTabelDualInstructor.SetData(_qdAdapter.qptDual.ZXPT.Last());
-        if (_XPT_aTabelDualInstructor != null) _XPT_aTabelDualInstructor.SetData(_qdAdapter.qptDual.ZXPT_a.Last());
-
-        /// Show G Id Fs Y Trend Graphs
-        if (_GTrendGraphDual != null) _GTrendGraphDual.AddData(new Vector((float)_operTime.GetMin(), g));
-        if (_IdTrendGraphDual != null) _IdTrendGraphDual.AddData(new Vector((float)_operTime.GetMin(), id));
-        if (_FsTrendGraphDual != null) _FsTrendGraphDual.AddData(new Vector((float)_operTime.GetMin(), fs));
-        if (_YTrendGraphDual != null) _YTrendGraphDual.AddData(new Vector((float)_operTime.GetMin(), y));
-
-        if (_GTrendGraphDualInstructor != null) _GTrendGraphDualInstructor.AddData(new Vector((float)_operTime.GetMin(), g));
-        if (_IdTrendGraphDualInstructor != null) _IdTrendGraphDualInstructor.AddData(new Vector((float)_operTime.GetMin(), id));
-        if (_FsTrendGraphDualInstructor != null) _FsTrendGraphDualInstructor.AddData(new Vector((float)_operTime.GetMin(), fs));
-        if (_YTrendGraphDualInstructor != null) _YTrendGraphDualInstructor.AddData(new Vector((float)_operTime.GetMin(), y));
-
-        /// Log
-        var dualLogRow = new List<object>
+        if (first == null || first.Count == 0)
         {
-            _operTime.GetTimeStr(),
-            _qdAdapter.initData.dataDual.N_,
-            _qdAdapter.initData.cylinderDual[0].T_W_k_,
-            _qdAdapter.initData.cylinderDual[1].T_W_k_,
-            _qdAdapter.initData.cylinderDual[2].T_W_k_,
-            g,
-            dG,
-            id,
-            dId,
-            fs,
-            dFs,
-            y,
-            dY
-        };
+            if (second == null || second.Count == 0)
+            {
+                graph.Clear();
+                return;
+            }
 
-        if (_logTabelDual != null) _logTabelDual.AddData(dualLogRow);
-        if (_logTabelDualInstructor != null) _logTabelDualInstructor.AddData(dualLogRow);
+            graph.SetData(second);
+            return;
+        }
+
+        if (second == null || second.Count == 0)
+        {
+            graph.SetData(first);
+            return;
+        }
+
+        graph.SetData(first, second);
+    }
+
+    private static T LastOrNull<T>(List<T> list) where T : class
+    {
+        return (list != null && list.Count > 0) ? list[list.Count - 1] : null;
     }
 
     private float G()
@@ -698,7 +789,9 @@ public class Recalculates : MonoBehaviour
     //////////////// RECALC PARAMS ON CONTROL PANEL //////////////// 
     void RecalcShnekSpeed()
     {
-        _shnekSpeedTarget.text = _shnekSpeed.text;
+        if (_shnekSpeed == null) return;
+
+        if (_shnekSpeedTarget != null) _shnekSpeedTarget.text = _shnekSpeed.text;
 
         RecalcVoronkaSpeed();
         RecalcKnifeSpeed();
@@ -706,48 +799,60 @@ public class Recalculates : MonoBehaviour
 
     void RecalcVoronkaSpeed()
     {
-        double N = double.Parse(_shnekSpeed.text);
-        double fr = double.Parse(_voronkaFr.text);
+        if (_shnekSpeed == null || _voronkaSpeed == null) return;
+
+        double N = ParseDouble(_shnekSpeed, 0);
+        double fr = ParseDouble(_voronkaFr, 0);
         _voronkaSpeed.text = string.Format("{0:f}", (1 + fr / 100) * N);
-        _voronkaSpeedTarget.text = _voronkaSpeed.text;
+        if (_voronkaSpeedTarget != null) _voronkaSpeedTarget.text = _voronkaSpeed.text;
     }
 
     void RecalcVoronkaFr()
     {
-        double N = double.Parse(_shnekSpeed.text);
-        double Nh = double.Parse(_voronkaSpeed.text);
+        if (_shnekSpeed == null || _voronkaFr == null) return;
+
+        double N = ParseDouble(_shnekSpeed, 0);
+        double Nh = ParseDouble(_voronkaSpeed, 0);
         _voronkaFr.text = string.Format("{0:f}", (Nh / N - 1) * 100);
     }
 
     void RecalcKnifeSpeed()
     {
-        double N = double.Parse(_shnekSpeed.text);
-        double fr = double.Parse(_knifeFr.text);
+        if (_shnekSpeed == null || _knifeSpeed == null) return;
+
+        double N = ParseDouble(_shnekSpeed, 0);
+        double fr = ParseDouble(_knifeFr, 0);
         _knifeSpeed.text = string.Format("{0:f}", (1 + fr / 100) * N);
-        _knifeSpeedTarget.text = _knifeSpeed.text;
+        if (_knifeSpeedTarget != null) _knifeSpeedTarget.text = _knifeSpeed.text;
     }
 
     void RecalcKnifeFr()
     {
-        double N = double.Parse(_shnekSpeed.text);
-        double Nh = double.Parse(_knifeSpeed.text);
+        if (_shnekSpeed == null || _knifeFr == null) return;
+
+        double N = ParseDouble(_shnekSpeed, 0);
+        double Nh = ParseDouble(_knifeSpeed, 0);
         _knifeFr.text = string.Format("{0:f}", (Nh / N - 1) * 100);
     }
 
     void SetTempTarget1()
     {
-        _tempTarget1.text = _temp1.text;
-        _tempDopLabel11.text = _temp1.text;
-        _tempDopLabel12.text = _temp1.text;
-        _measTemp1.SetValue(_temp1.text);
+        if (_temp1 == null) return;
+
+        if (_tempTarget1 != null) _tempTarget1.text = _temp1.text;
+        if (_tempDopLabel11 != null) _tempDopLabel11.text = _temp1.text;
+        if (_tempDopLabel12 != null) _tempDopLabel12.text = _temp1.text;
+        if (_measTemp1 != null) _measTemp1.SetValue(_temp1.text);
     }
 
     void SetTempTarget2()
     {
-        _tempTarget2.text = _temp2.text;
-        _tempDopLabel21.text = _temp2.text;
-        _tempDopLabel22.text = _temp2.text;
-        _measTemp2.SetValue(_temp2.text);
+        if (_temp2 == null) return;
+
+        if (_tempTarget2 != null) _tempTarget2.text = _temp2.text;
+        if (_tempDopLabel21 != null) _tempDopLabel21.text = _temp2.text;
+        if (_tempDopLabel22 != null) _tempDopLabel22.text = _temp2.text;
+        if (_measTemp2 != null) _measTemp2.SetValue(_temp2.text);
     }
 
     void SetTempTarget3()

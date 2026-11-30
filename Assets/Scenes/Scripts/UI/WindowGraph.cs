@@ -14,6 +14,10 @@ public class WindowGraph : MonoBehaviour
     public string xName = string.Empty;
     public string yName = string.Empty;
 
+    // Цвет линии второй серии (используется, когда на одном графике
+    // показываются две кривые, например P(Z) для двух шнеков).
+    [SerializeField] private Color secondSeriesColor = new Color(0.8f, 0.1f, 0.1f);
+
     [SerializeField] private Sprite circleSprite;
     private RectTransform graphContainer;
     private RectTransform labelTemplateX;
@@ -29,18 +33,43 @@ public class WindowGraph : MonoBehaviour
     private float? yMaxLineVal = null;
     private float? yMinLineVal = null;
 
+    // Цвет соединительных линий для текущей серии.
+    private Color connectionColor = Color.black;
+
     private void Awake()
     {
         gameObjectList = new List<GameObject>();
+
+        // У уже сохранённых префабов/сцен поле цвета могло не попасть в данные.
+        if (secondSeriesColor.a <= 0f)
+        {
+            secondSeriesColor = new Color(0.8f, 0.1f, 0.1f);
+        }
 
         graphContainer = transform.Find("graphContainer").GetComponent<RectTransform>();
         labelTemplateX = graphContainer.Find("labelTemplateX").GetComponent<RectTransform>();
         labelTemplateY = graphContainer.Find("labelTemplateY").GetComponent<RectTransform>();
         dashTemplateHor = graphContainer.Find("dashTemplateHor").GetComponent<RectTransform>();
         dashTemplateVer = graphContainer.Find("dashTemplateVer").GetComponent<RectTransform>();
+
+        // Заготовки подписей и штрихов — это шаблоны для Instantiate, сами они
+        // не должны рисоваться. Прячем независимо от того, что записано в префабе.
+        HideTemplate(labelTemplateX);
+        HideTemplate(labelTemplateY);
+        HideTemplate(dashTemplateHor);
+        HideTemplate(dashTemplateVer);
+
         if (graphName != string.Empty)
         {
             transform.Find("graphName").GetComponent<Text>().text = graphName;
+        }
+    }
+
+    private static void HideTemplate(RectTransform template)
+    {
+        if (template != null && template.gameObject.activeSelf)
+        {
+            template.gameObject.SetActive(false);
         }
     }
 
@@ -83,12 +112,16 @@ public class WindowGraph : MonoBehaviour
         values = valueList;
         ClearObjs();
 
-        if (valueList.Count == 0) return;
+        if (valueList == null || valueList.Count == 0) return;
 
         float yMax = valueList.Max((Vector vec) => { return vec.Y; });
         float yMin = valueList.Min((Vector vec) => { return vec.Y; });
         float xMax = valueList.Max((Vector vec) => { return vec.X; });
         float xMin = valueList.Min((Vector vec) => { return vec.X; });
+        NormalizeRange(ref xMin, ref xMax);
+        NormalizeRange(ref yMin, ref yMax);
+
+        connectionColor = Color.black;
 
         Vector2? lastCircle = null;
         for (int i = 0; i < valueList.Count; i++)
@@ -100,13 +133,24 @@ public class WindowGraph : MonoBehaviour
         ShowLabels(xMax, xMin, yMax, yMin);
     }
 
+    // Две серии на одном графике: первая рисуется обычным цветом,
+    // вторая — цветом secondSeriesColor. Пустая серия просто не рисуется.
     public void SetData(List<Vector> valueList, List<Vector> valueList2)
     {
         values = valueList;
         ClearObjs();
 
-        if (valueList.Count == 0) return;
-        
+        if (valueList == null || valueList.Count == 0)
+        {
+            SetData(valueList2);
+            return;
+        }
+        if (valueList2 == null || valueList2.Count == 0)
+        {
+            SetData(valueList);
+            return;
+        }
+
         float yMax = Math.Max(valueList.Max((Vector vec) => { return vec.Y; }), 
                               valueList2.Max((Vector vec) => { return vec.Y; }));
         float yMin = Math.Min(valueList.Min((Vector vec) => { return vec.Y; }), 
@@ -115,20 +159,36 @@ public class WindowGraph : MonoBehaviour
                               valueList2.Max((Vector vec) => { return vec.X; }));
         float xMin = Math.Min(valueList.Min((Vector vec) => { return vec.X; }), 
                               valueList2.Min((Vector vec) => { return vec.X; }));
+        NormalizeRange(ref xMin, ref xMax);
+        NormalizeRange(ref yMin, ref yMax);
 
+        connectionColor = Color.black;
         Vector2? lastCircle = null;
         for (int i = 0; i < valueList.Count; i++)
         {
             lastCircle = ShowValue(valueList[i], lastCircle, xMax, xMin, yMax, yMin);
         }
+
+        connectionColor = secondSeriesColor;
         Vector2? lastCircle2 = null;
         for (int i = 0; i < valueList2.Count; i++)
         {
             lastCircle2 = ShowValue(valueList2[i], lastCircle2, xMax, xMin, yMax, yMin);
         }
 
+        connectionColor = Color.black;
+
         ShowMinMaxLines(xMax, xMin, yMax, yMin);
         ShowLabels(xMax, xMin, yMax, yMin);
+    }
+
+    // Вырожденный диапазон (все точки на одной прямой) ломает нормировку.
+    private static void NormalizeRange(ref float min, ref float max)
+    {
+        if (max - min <= Mathf.Epsilon)
+        {
+            max = min + 1f;
+        }
     }
 
     private Vector2 ShowValue(Vector val, Vector2? lastPos, float xMax, float xMin, float yMax, float yMin)
@@ -224,7 +284,7 @@ public class WindowGraph : MonoBehaviour
     {
         GameObject gameObject = new GameObject("dotConnection", typeof(Image));
         gameObject.transform.SetParent(graphContainer, false);
-        gameObject.GetComponent<Image>().color = isMaxMin ? Color.red : Color.black;
+        gameObject.GetComponent<Image>().color = isMaxMin ? Color.red : connectionColor;
         RectTransform rectTransform = gameObject.GetComponent<RectTransform>();
         Vector2 dir = (dotPositionB - dotPositionA).normalized;
         float distance = Vector2.Distance(dotPositionA, dotPositionB);
