@@ -16,7 +16,7 @@ namespace Program
         public void init(InitData iniData, bool isAloneQ = false)
         {
             init(iniData.dataDual, iniData.sectDual, iniData.sect_aDual,
-                          iniData.cylinderDual, iniData.vulcanDual, iniData.dop_dataDual);
+                          iniData.cylinderDual, iniData.vulcanDual, iniData.dop_dataDual, isAloneQ);
         }
 
         public void init(DATA_ data_, SECT[] sect, SECT_a[] sect_a, CYLINDER[] cylinder, VULCAN vulcan, DOP_DATA dop_data, bool isAloneQ = false)
