@@ -62,24 +62,18 @@ namespace Program
 
             if (isAloneQ)
             {
-                Q_M = DOP.Q;
+                //Q_M = DOP.Q;
                 DOP.n_Alfa = 0;
                 DOP.Alfa_max = 0;
                 DOP.Alfa_min = 0;
+            }
                     
-                Res.MQ = new double[DOP.n_Alfa + 1];
-                Res.MT = new double[DOP.n_Alfa + 1];
-                Res.MP = new double[DOP.n_Alfa + 1];
-                Res.MVUL = new double[DOP.n_Alfa + 1];
-            }
-            else
-            {
-                Res.MQ = new double[DOP.n_Alfa + 1];
-                Res.MT = new double[DOP.n_Alfa + 1];
-                Res.MP = new double[DOP.n_Alfa + 1];
-                Res.MVUL = new double[DOP.n_Alfa + 1];
-                Put_QM();
-            }
+            Res.MQ = new double[DOP.n_Alfa + 1];
+            Res.MT = new double[DOP.n_Alfa + 1];
+            Res.MP = new double[DOP.n_Alfa + 1];
+            Res.MVUL = new double[DOP.n_Alfa + 1];
+
+            Put_QM(isAloneQ);
 
             for (i_Alfa = 0; i_Alfa <= DOP.n_Alfa; i_Alfa++)
             {
@@ -512,7 +506,8 @@ namespace Program
             Al_korp = DataRec.Al_kor;
             Al_screw = DataRec.Al_scr;
             // a_T_ в UI задаётся в единицах 1e-8 м^2/с (как в одношнековой форме: QPT.cs).
-            a_T = DataRec.a_T_ * 1e-8;
+            //a_T = DataRec.a_T_ * 1e-8;
+            a_T = DataRec.a_T_;
             Lam_T = DataRec.Lam_T_;
             T_Start = DataRec.T_St;
             DataRec.Del_s = DataRec.Del_s / 1000.0;
@@ -524,38 +519,46 @@ namespace Program
             Mu0 = Mu0_temp;
         }
 
-        void Put_QM() //{ Выбор сечения червяка для определения Q машины в целом }
+        void Put_QM(bool isAloneQ) //{ Выбор сечения червяка для определения Q машины в целом }
         {
             double fi, uz;
 
             for (i_Alfa = 0; i_Alfa <= DOP.n_Alfa; i_Alfa++) //по первому червяку 
             {
-                TETA = 1 - DOP.Alfa_min - (DOP.Alfa_max - DOP.Alfa_min) * i_Alfa / DOP.n_Alfa;
-                for (i = 1; i <= nSect; i++)
+                if (!isAloneQ)
                 {
-                    if (SCT[i - 1].S_Type == 1)
+                    TETA = 1 - DOP.Alfa_min - (DOP.Alfa_max - DOP.Alfa_min) * i_Alfa / DOP.n_Alfa;
+                    for (i = 1; i <= nSect; i++)
                     {
-                        D = SCT[i - 1].D_st;
-                        pd = Math.PI * D;
-                        u = pd * N / 60.0;
-                        fi = Math.Atan(SCT[i - 1].step_ / pd);
-                        uz = u * Math.Cos(fi);
-                        W_st = pd * Math.Sin(fi) / SCT[i - 1].n_Line - SCT[i - 1].e_st * Math.Cos(fi);
-                        S_st = SCT[i - 1].H_st * W_st * SCT[i - 1].n_Line;
-                        W_fin = pd * Math.Sin(fi) / SCT[i - 1].n_Line - SCT[i - 1].e_fin * Math.Cos(fi);
-                        S_Fin = SCT[i - 1].H_fin * W_fin * SCT[i - 1].n_Line;
-                        if (i == 1 || S_st < SQ)
+                        if (SCT[i - 1].S_Type == 1)
                         {
-                            SQ = S_st;
-                            Q_M = (1 - TETA) * uz * W_st * SCT[i - 1].H_st * SCT[i - 1].n_Line / 2.0;
-                        }
-                        if (S_Fin < SQ)
-                        {
-                            SQ = S_Fin;
-                            Q_M = (1 - TETA) * uz * W_fin * SCT[i - 1].H_fin * SCT[i - 1].n_Line / 2.0;
+                            D = SCT[i - 1].D_st;
+                            pd = Math.PI * D;
+                            u = pd * N / 60.0;
+                            fi = Math.Atan(SCT[i - 1].step_ / pd);
+                            uz = u * Math.Cos(fi);
+                            W_st = pd * Math.Sin(fi) / SCT[i - 1].n_Line - SCT[i - 1].e_st * Math.Cos(fi);
+                            S_st = SCT[i - 1].H_st * W_st * SCT[i - 1].n_Line;
+                            W_fin = pd * Math.Sin(fi) / SCT[i - 1].n_Line - SCT[i - 1].e_fin * Math.Cos(fi);
+                            S_Fin = SCT[i - 1].H_fin * W_fin * SCT[i - 1].n_Line;
+                            if (i == 1 || S_st < SQ)
+                            {
+                                SQ = S_st;
+                                Q_M = (1 - TETA) * uz * W_st * SCT[i - 1].H_st * SCT[i - 1].n_Line / 2.0;
+                            }
+                            if (S_Fin < SQ)
+                            {
+                                SQ = S_Fin;
+                                Q_M = (1 - TETA) * uz * W_fin * SCT[i - 1].H_fin * SCT[i - 1].n_Line / 2.0;
+                            }
                         }
                     }
                 }
+                else
+                {
+                    Q_M = DOP.Q/2;
+                }
+                
                 Res.MQ[i_Alfa] = Q_M * 1E+6;
             }
         }

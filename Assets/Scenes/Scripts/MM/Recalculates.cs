@@ -2,6 +2,7 @@ using Extruder;
 using Program;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using TMPro;
@@ -50,11 +51,11 @@ public class Recalculates : MonoBehaviour
     // Третья зона термостатирования корпуса — есть только у двухшнекового
     // экструдера. Необязательное поле: если не привязано, температура берётся
     // из данных формы (CollectData) без возможности правки на панели.
-    [SerializeField] private TMP_Text _temp3;
-    [SerializeField] private TMP_Text _tempTarget3;
-    [SerializeField] private TMP_Text _tempDopLabel31;
-    [SerializeField] private TMP_Text _tempDopLabel32;
-    [SerializeField] private MeasuringtTemp _measTemp3;
+    //[SerializeField] private TMP_Text _temp3;
+    //[SerializeField] private TMP_Text _tempTarget3;
+    //[SerializeField] private TMP_Text _tempDopLabel31;
+    //[SerializeField] private TMP_Text _tempDopLabel32;
+    //[SerializeField] private MeasuringtTemp _measTemp3;
 
     [SerializeField] private TMP_Text       _scenarioLabel;
 
@@ -113,7 +114,7 @@ public class Recalculates : MonoBehaviour
     {
         // Диагностика: если этого сообщения нет в Console, компонент Recalculates
         // из текущей сцены не запускался (или Console отфильтрован).
-        UnityEngine.Debug.Log("[Recalculates] Start: компонент Recalculates запущен.");
+        //UnityEngine.Debug.Log("[Recalculates] Start: компонент Recalculates запущен.");
 
         _entrPanel.OnChangeVal += EntrPanelOnChangeVal;
     }
@@ -123,7 +124,7 @@ public class Recalculates : MonoBehaviour
         Clear();
 
         // Явный UnityEngine.Debug: сообщение должно попасть в Console Unity.
-        UnityEngine.Debug.Log("[Recalculates] SetInitData: чтение данных сценария...");
+        //UnityEngine.Debug.Log("[Recalculates] SetInitData: чтение данных сценария...");
 
         _qdAdapter.initData = collectData.GetInitData();
 
@@ -131,7 +132,7 @@ public class Recalculates : MonoBehaviour
         // с эталоном БД из ConsoleApp1/InitData.cs (см. InitDataDbCheck).
         // Проверка должна идти до ApplyInputsSingle/Dual, которые меняют N_ и
         // температуры значениями с панели.
-        InitDataDbCheck.CheckAndLog(_qdAdapter.initData);
+        //InitDataDbCheck.CheckAndLog(_qdAdapter.initData);
 
         InitData initData = _qdAdapter.initData;
         Train train = initData.train;
@@ -187,8 +188,8 @@ public class Recalculates : MonoBehaviour
         SetTempText(_temp2, cylinders, 1);
         SetTempTarget2();
 
-        SetTempText(_temp3, cylinders, 2);
-        SetTempTarget3();
+        //SetTempText(_temp3, cylinders, 2);
+        //SetTempTarget3();
     }
 
     void ShowInputValues(double screwSpeed, CYLINDER[] cylinders)
@@ -378,11 +379,11 @@ public class Recalculates : MonoBehaviour
             SetTempTarget2();
             RecalcOutData();
         }
-        else if (valText == _temp3)
-        {
-            SetTempTarget3();
-            RecalcOutData();
-        }
+        //else if (valText == _temp3)
+        //{
+        //    SetTempTarget3();
+        //    RecalcOutData();
+        //}
     }
 
     //////////////// RECALC OUT DATA ////////////////
@@ -393,11 +394,11 @@ public class Recalculates : MonoBehaviour
     {
         if (_qdAdapter.initData == null)
         {
-            UnityEngine.Debug.LogWarning("[Recalculates] RecalcOutData: initData == null, пересчёт пропущен.");
+            //UnityEngine.Debug.LogWarning("[Recalculates] RecalcOutData: initData == null, пересчёт пропущен.");
             return;
         }
 
-        UnityEngine.Debug.Log("[Recalculates] RecalcOutData: запуск пересчёта.");
+        //UnityEngine.Debug.Log("[Recalculates] RecalcOutData: запуск пересчёта.");
         RecalcOutDataAsync();
     }
 
@@ -438,6 +439,22 @@ public class Recalculates : MonoBehaviour
         if (isDual)
         {
             var dual = _qdAdapter.qptDual;
+
+            string text="";
+            string text2="";
+            text = dual.PZ.Count.ToString();
+            for (int i = 0; i < dual.PZ.Count; i++)
+            {
+                text += ": " + dual.PZ[i].Count.ToString();
+                for (int j = 0; j < dual.PZ[i].Count; j++)
+                {
+                    text2 += dual.PZ[i][j].ToString() + ' ';
+
+                }
+                text2 += '\n';
+            }
+            UnityEngine.Debug.Log(text);
+            UnityEngine.Debug.Log(text2);
 
             SetGraphData(_PGraph, LastOrNull(dual.PZ), LastOrNull(dual.PZ_a));
             SetGraphData(_TGraph, LastOrNull(dual.TZ), LastOrNull(dual.TZ_a));
@@ -526,10 +543,10 @@ public class Recalculates : MonoBehaviour
         {
             initData.cylinderDual[1].T_W_k_ = ParseDouble(_temp2, initData.cylinderDual[1].T_W_k_);
         }
-        if (initData.cylinderDual.Length > 2)
-        {
-            initData.cylinderDual[2].T_W_k_ = ParseDouble(_temp3, initData.cylinderDual[2].T_W_k_);
-        }
+        //if (initData.cylinderDual.Length > 2)
+        //{
+        //    initData.cylinderDual[2].T_W_k_ = ParseDouble(_temp3, initData.cylinderDual[2].T_W_k_);
+        //}
     }
 
     private static double ParseDouble(TMP_Text text, double fallback)
@@ -874,13 +891,13 @@ public class Recalculates : MonoBehaviour
         if (_measTemp2 != null) _measTemp2.SetValue(_temp2.text);
     }
 
-    void SetTempTarget3()
-    {
-        if (_temp3 == null) return;
+    //void SetTempTarget3()
+    //{
+    //    if (_temp3 == null) return;
 
-        if (_tempTarget3 != null) _tempTarget3.text = _temp3.text;
-        if (_tempDopLabel31 != null) _tempDopLabel31.text = _temp3.text;
-        if (_tempDopLabel32 != null) _tempDopLabel32.text = _temp3.text;
-        if (_measTemp3 != null) _measTemp3.SetValue(_temp3.text);
-    }
+    //    if (_tempTarget3 != null) _tempTarget3.text = _temp3.text;
+    //    if (_tempDopLabel31 != null) _tempDopLabel31.text = _temp3.text;
+    //    if (_tempDopLabel32 != null) _tempDopLabel32.text = _temp3.text;
+    //    if (_measTemp3 != null) _measTemp3.SetValue(_temp3.text);
+    //}
 }
