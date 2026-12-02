@@ -46,6 +46,10 @@ namespace Extruder
 
                 id.dop_dataDual.Q = rectanDual.Q_f * 1e-6;
                 qptDual.init(id, true);
+
+                Debug.Log(qptDual.text);
+                Debug.Log(qptDual.Fin_Q_text);
+                Debug.Log(rectanDual.text);
             }
             catch (Exception e)
             {

@@ -21,6 +21,15 @@ namespace Program
 
         public void init(DATA_ data_, SECT[] sect, SECT_a[] sect_a, CYLINDER[] cylinder, VULCAN vulcan, DOP_DATA dop_data, bool isAloneQ = false)
         {
+            for (int i = 0; i < sect.Length; ++i)
+            {
+                sect[i].Order = i + 1;
+            }
+            for (int i = 0; i < sect_a.Length; ++i)
+            {
+                sect_a[i].Order = i + 1;
+            }
+
             DataRec = data_;
             sect.CopyTo(SCT, 0);
             sect_a.CopyTo(SCT_a, 0);

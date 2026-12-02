@@ -111,6 +111,10 @@ public class Recalculates : MonoBehaviour
 
     void Start()
     {
+        // Диагностика: если этого сообщения нет в Console, компонент Recalculates
+        // из текущей сцены не запускался (или Console отфильтрован).
+        UnityEngine.Debug.Log("[Recalculates] Start: компонент Recalculates запущен.");
+
         _entrPanel.OnChangeVal += EntrPanelOnChangeVal;
     }
 
@@ -118,7 +122,17 @@ public class Recalculates : MonoBehaviour
     {
         Clear();
 
+        // Явный UnityEngine.Debug: сообщение должно попасть в Console Unity.
+        UnityEngine.Debug.Log("[Recalculates] SetInitData: чтение данных сценария...");
+
         _qdAdapter.initData = collectData.GetInitData();
+
+        // Диагностика: сверяем только что прочитанные из сценария данные
+        // с эталоном БД из ConsoleApp1/InitData.cs (см. InitDataDbCheck).
+        // Проверка должна идти до ApplyInputsSingle/Dual, которые меняют N_ и
+        // температуры значениями с панели.
+        InitDataDbCheck.CheckAndLog(_qdAdapter.initData);
+
         InitData initData = _qdAdapter.initData;
         Train train = initData.train;
 
@@ -377,8 +391,13 @@ public class Recalculates : MonoBehaviour
     // а все результаты выводятся в общие виджеты.
     void RecalcOutData()
     {
-        if (_qdAdapter.initData == null) return;
+        if (_qdAdapter.initData == null)
+        {
+            UnityEngine.Debug.LogWarning("[Recalculates] RecalcOutData: initData == null, пересчёт пропущен.");
+            return;
+        }
 
+        UnityEngine.Debug.Log("[Recalculates] RecalcOutData: запуск пересчёта.");
         RecalcOutDataAsync();
     }
 

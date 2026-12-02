@@ -693,8 +693,16 @@ namespace Assets.Scenes.Scripts.UI
                     pars = GetParametrs(e.Element);
                 else
                     pars.Add(new DesignVal() { ValName = DesignName, Val = e.Name });
-                pars.Add(e.Config);
+                //pars.Add(e.Config);
+                if (e.Config != null)
+                {
+                    pars.Add(e.Config);
 
+                    // Die.ValName == "DieConfiguration" (одношнековое имя).
+                    // Для двухшнекового массива нужен ключ "DieConfigurationDual",
+                    // поэтому дублируем список под именем текущего dropdown.
+                    pars.Add(new DesignVal { ValName = ConfName, Val = e.Config.Val });
+                }
                 valsConfs[e.Name] = pars;
             }
 

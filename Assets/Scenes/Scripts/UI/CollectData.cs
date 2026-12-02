@@ -3,6 +3,7 @@ using Program;
 using System.Collections.Generic;
 using System.Linq;
 using Types;
+using TypesDual;
 using UnityEngine;
 
 public class CollectData : MonoBehaviour
@@ -67,8 +68,8 @@ public class CollectData : MonoBehaviour
         InitValuesGroupArray(ref initData.S_K.S, "DieConfiguration");
         initData.S_K.Num_S = initData.S_K.S.Length;
         InitValuesGroup(ref initData.data);
-        initData.data.nS_1 = initData.sect.Count((SECT sec) => sec.S_Type == 1);
-        initData.data.nS_2 = initData.sect.Count((SECT sec) => sec.S_Type == 2);
+        initData.data.nS_1 = initData.sect.Count((Types.SECT sec) => sec.S_Type == 1);
+        initData.data.nS_2 = initData.sect.Count((Types.SECT sec) => sec.S_Type == 2);
         initData.data.nS_korp = initData.cyl.Count();
         InitValuesGroup(ref initData.dop);
         InitValuesGroup(ref initData.fluxData);
@@ -81,14 +82,33 @@ public class CollectData : MonoBehaviour
         InitValuesGroupArray(ref initData.sect_aDual, "ScrewConfigurationDual_a");
         InitValuesGroupArray(ref initData.s_kDual.S, "DieConfigurationDual");
         initData.s_kDual.Num_S = initData.s_kDual.S.Length;
+        for (int i = 0; i < initData.s_kDual.S.Length; ++i)
+        {
+            initData.s_kDual.S[i].Order = i + 1;
+        }
         InitValuesGroup(ref initData.dataDual, "DATA_Dual");
         initData.dataDual.nS_1 = initData.sectDual.Count((TypesDual.SECT sec) => sec.S_Type == 1);
         initData.dataDual.nS_2 = initData.sectDual.Count((TypesDual.SECT sec) => sec.S_Type == 2);
         initData.dataDual.nS_1a = initData.sect_aDual.Count((TypesDual.SECT_a sec) => sec.S_Type == 1);
         initData.dataDual.nS_2a = initData.sect_aDual.Count((TypesDual.SECT_a sec) => sec.S_Type == 2);
+        for (int i = 0; i < initData.sectDual.Length; ++i)
+        {
+            initData.sectDual[i].Order = i + 1;
+            initData.sectDual[i].R_or_L = 1;
+        }
+        for (int i = 0; i < initData.sect_aDual.Length; ++i)
+        {
+            initData.sect_aDual[i].Order = i + 1;
+            initData.sect_aDual[i].R_or_L = 1;
+        }
+
+        initData.dataDual.n_Graph = 1000;
+        initData.dataDual.space = 10;
+
         initData.dataDual.nS_korp = initData.cylinderDual.Count();
         InitValuesGroup(ref initData.dop_dataDual, "DOP_DATADual");
         InitValuesGroup(ref initData.datDual, "FluxDataDual");
+
     }
 
     public void SetInitData(InitData initData)
