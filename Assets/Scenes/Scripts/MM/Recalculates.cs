@@ -255,12 +255,12 @@ public class Recalculates : MonoBehaviour
         _logTabelInstructor?.SetColumns(logHeaders, logPrecisions);
 
         // Таблица Z-P-T: у Single есть степень заполнения канала (Ws),
-        // у Dual её нет, зато есть вторая серия по второму шнеку.
+        // у Dual её нет, зато давление и температура показаны сразу для двух шнеков.
         if (isDual)
         {
             _XPTTabel?.SetColumns(
-                new List<string> { "L,мм", "Шнек", "P,МПа", "T,°C" },
-                new List<int> { -1, -1, 2, 1 });
+                new List<string> { "L,мм", "P1,МПа", "T1,°C", "P2,МПа", "T2,°C" },
+                new List<int> { -1, 2, 1, 2, 1 });
         }
         else
         {
@@ -485,12 +485,14 @@ public class Recalculates : MonoBehaviour
         List<List<object>> xptRows = new List<List<object>>();
         if (isDual)
         {
-            AppendXptRows(xptRows, LastOrNull(_qdAdapter.qptDual.ZXPT), true, "1");
-            AppendXptRows(xptRows, LastOrNull(_qdAdapter.qptDual.ZXPT_a), true, "2");
+            AppendDualXptRows(
+                xptRows,
+                LastOrNull(_qdAdapter.qptDual.ZXPT),
+                LastOrNull(_qdAdapter.qptDual.ZXPT_a));
         }
         else
         {
-            AppendXptRows(xptRows, LastOrNull(_qdAdapter.qpt.ZXPT), false, null);
+            AppendXptRows(xptRows, LastOrNull(_qdAdapter.qpt.ZXPT));
         }
         _XPTTabel?.SetData(xptRows);
 
@@ -585,26 +587,93 @@ public class Recalculates : MonoBehaviour
         }
     }
 
-    // Таблица Z-P-T. Single: [Z, X_PL, P, T]; Dual: [Z, P, T] плюс метка шнека.
-    private static void AppendXptRows(List<List<object>> rows, List<List<double>> source, bool isDual, string screwNumber)
+    // Таблица Z-P-T одношнековой модели: [Z, X_PL, P, T].
+    // Двухшнековая модель использует AppendDualXptRows.
+    private static void AppendXptRows(List<List<object>> rows, List<List<double>> source)
     {
         if (source == null) return;
 
         foreach (List<double> row in source)
         {
-            if (row == null) continue;
-
-            if (isDual)
-            {
-                if (row.Count < 3) continue;
-                rows.Add(new List<object> { row[0], screwNumber, row[1], row[2] });
-            }
-            else
-            {
-                if (row.Count < 4) continue;
-                rows.Add(new List<object> { row[0], row[1], row[2], row[3] });
-            }
+            if (row == null || row.Count < 4) continue;
+            rows.Add(new List<object> { row[0], row[1], row[2], row[3] });
         }
+    }
+
+    // Таблица Z-P-T двухшнековой модели: [L, P1, T1, P2, T2].
+    // Обе серии (ZXPT и ZXPT_a) содержат точки [L, P, T] и могут иметь
+    // разное число сечений, поэтому строки объединяются по координате L,
+    // а значения второго шнека в чужих сечениях интерполируются.
+    private static void AppendDualXptRows(List<List<object>> rows, List<List<double>> first, List<List<double>> second)
+    {
+        List<double> lengths = new List<double>();
+        CollectXptLengths(lengths, first);
+        CollectXptLengths(lengths, second);
+        if (lengths.Count == 0) return;
+
+        lengths.Sort();
+
+        bool hasPrev = false;
+        double prev = 0;
+        foreach (double length in lengths)
+        {
+            // Одинаковые (или почти одинаковые) сечения не дублируем.
+            if (hasPrev && Math.Abs(prev - length) < 1e-6) continue;
+            hasPrev = true;
+            prev = length;
+
+            rows.Add(new List<object>
+            {
+                length,
+                XptValueAt(first, length, 1),
+                XptValueAt(first, length, 2),
+                XptValueAt(second, length, 1),
+                XptValueAt(second, length, 2),
+            });
+        }
+    }
+
+    private static void CollectXptLengths(List<double> lengths, List<List<double>> source)
+    {
+        if (source == null) return;
+
+        foreach (List<double> row in source)
+        {
+            if (row == null || row.Count < 3) continue;
+            lengths.Add(row[0]);
+        }
+    }
+
+    // Значение колонки column (1 — P, 2 — T) из серии [L, P, T] в сечении length.
+    // null — если данных для этого сечения нет.
+    private static double? XptValueAt(List<List<double>> source, double length, int column)
+    {
+        if (source == null) return null;
+
+        List<double> before = null;
+        foreach (List<double> row in source)
+        {
+            if (row == null || row.Count < 3) continue;
+
+            if (Math.Abs(row[0] - length) < 1e-6) return row[column];
+
+            if (row[0] > length)
+            {
+                // За началом серии — берём крайнюю точку.
+                if (before == null) return row[column];
+
+                double span = row[0] - before[0];
+                if (Math.Abs(span) < 1e-12) return row[column];
+
+                double t = (length - before[0]) / span;
+                return before[column] + (row[column] - before[column]) * t;
+            }
+
+            before = row;
+        }
+
+        // За концом серии — берём последнюю точку.
+        return before != null ? before[column] : null;
     }
 
     // Строка журнала: у Dual три зоны корпуса, у Single — две.
