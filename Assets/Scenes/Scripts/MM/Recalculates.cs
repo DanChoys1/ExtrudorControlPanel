@@ -1,4 +1,5 @@
 using Extruder;
+using ExtruderColor;
 using Program;
 using System;
 using System.Collections.Generic;
@@ -94,6 +95,14 @@ public class Recalculates : MonoBehaviour
 
     [SerializeField] private CreateDuplicates _createDuplicates;
 
+    // Строки-заголовки панелей результатов. В них дополнительно выводится
+    // цветовая сводка L*a*b* и ΔE, чтобы характеристики цвета были видны
+    // и обучаемому, и инструктору без переключения на журнал.
+    private TMP_Text _colorSummary;
+    private TMP_Text _colorSummaryInstructor;
+
+    private const string ResultsTitle = "Выходные параметры процесса экструзии:";
+
     private QPT_DIE_Adapter _qdAdapter =  new QPT_DIE_Adapter();
 
     // Заголовки журнала: общие колонки и температура третьей зоны корпуса,
@@ -106,9 +115,10 @@ public class Recalculates : MonoBehaviour
 
     private static readonly string[] LogTailHeaders =
     {
-        "G,кг/ч", "ΔG,%", "Id,%", "ΔId,%", "Fs", "ΔFs,%", "Dmix", "ΔDmix,%"
+        "G,кг/ч", "ΔG,%", "Id,%", "ΔId,%", "Fs", "ΔFs,%", "Dmix", "ΔDmix,%",
+        "L*", "a*", "b*", "ΔE"
     };
-    private static readonly int[] LogTailPrecisions = { 2, 2, 2, 2, 2, 2, 2, 2 };
+    private static readonly int[] LogTailPrecisions = { 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2 };
 
     void Start()
     {
@@ -117,6 +127,34 @@ public class Recalculates : MonoBehaviour
         //UnityEngine.Debug.Log("[Recalculates] Start: компонент Recalculates запущен.");
 
         _entrPanel.OnChangeVal += EntrPanelOnChangeVal;
+        CacheColorSummaries();
+    }
+
+    // Заголовок «Выходные параметры...» уже есть в обеих панелях результатов.
+    // Используем его же для компактной цветовой сводки, чтобы не менять
+    // компоновку панелей и не добавлять новые элементы в префабы.
+    private void CacheColorSummaries()
+    {
+        _colorSummary = FindResultsTitle(_resText);
+        _colorSummaryInstructor = FindResultsTitle(_resTextInstructor);
+    }
+
+    private static TMP_Text FindResultsTitle(TMP_Text resText)
+    {
+        if (resText == null || resText.transform.parent == null) return null;
+
+        foreach (Transform child in resText.transform.parent)
+        {
+            TMP_Text text = child.GetComponent<TMP_Text>();
+            if (text != null && !string.IsNullOrEmpty(text.text) &&
+                text.text.StartsWith("Выходные параметры", StringComparison.Ordinal))
+            {
+                text.richText = true;
+                return text;
+            }
+        }
+
+        return null;
     }
 
     public void SetInitData()
@@ -291,6 +329,8 @@ public class Recalculates : MonoBehaviour
     {
         ClearResText(_resText);
         ClearResText(_resTextInstructor);
+        ResetColorSummary(_colorSummary);
+        ResetColorSummary(_colorSummaryInstructor);
 
         ClearGraph(_GTrendGraph);
         ClearGraph(_IdTrendGraph);
@@ -332,6 +372,28 @@ public class Recalculates : MonoBehaviour
                     $"{id:f2}\n" +
                     $"{fs:f2}\n" +
                     $"{y:f2}\n";
+    }
+
+    private static void ResetColorSummary(TMP_Text text)
+    {
+        if (text == null) return;
+        text.text = ResultsTitle;
+    }
+
+    private static void ShowColorSummary(TMP_Text text, ColorEvaluation color)
+    {
+        if (text == null) return;
+
+        if (!color.HasValue)
+        {
+            text.text = ResultsTitle;
+            return;
+        }
+
+        string colorTag = color.IsWithinTolerance ? "#1B5E20" : "#B00020";
+        text.text = $"{ResultsTitle}   " +
+                    $"<color={colorTag}>Цвет: L*={color.L:F1} a*={color.A:F1} b*={color.B:F1} " +
+                    $"ΔE={color.DeltaE:F2}/{color.Threshold:F2}</color>";
     }
 
     private static void ClearGraph(WindowGraph graph)
@@ -388,6 +450,13 @@ public class Recalculates : MonoBehaviour
 
     //////////////// RECALC OUT DATA ////////////////
 
+    // Публичный запрос пересчёта из интерфейса инструктора: после сохранения
+    // правил цвета нужно сразу обновить сводку и журнал.
+    public void RefreshColorResults()
+    {
+        RecalcOutData();
+    }
+
     // Пересчёт выходных данных для текущей модели. Источник данных разный,
     // а все результаты выводятся в общие виджеты.
     void RecalcOutData()
@@ -429,11 +498,21 @@ public class Recalculates : MonoBehaviour
         float y = isDual ? DmixDual() : Dmix();
         float dY = y / (float)Math.Max(train.Is0, 1e-5) * 100 - 100;
 
+        // Цветовые координаты и отклонение от эталона по базе правил
+        // текущего сценария. Правила редактируются в SetTaskCanvas.
+        string scenarioName = collectData != null
+            ? collectData.GetScenarioName()
+            : ColorRuleStorage.DefaultScenario;
+        ColorRuleSet colorRules = ColorRuleStorage.Get(scenarioName);
+        ColorEvaluation color = colorRules.Evaluate(id);
+
         if (_createDuplicates != null) _createDuplicates.setTransitionValue(id);
 
         /// Показатели качества процесса
         ShowResText(_resText, g, id, fs, y);
         ShowResText(_resTextInstructor, g, id, fs, y);
+        ShowColorSummary(_colorSummary, color);
+        ShowColorSummary(_colorSummaryInstructor, color);
 
         /// Графики P(Z), T(Z) и степень заполнения X
         if (isDual)
@@ -510,7 +589,7 @@ public class Recalculates : MonoBehaviour
         _YTrendGraphInstructor?.AddData(new Vector(minutes, y));
 
         /// Журнал
-        List<object> logRow = BuildLogRow(isDual, g, dG, id, dId, fs, dFs, y, dY);
+        List<object> logRow = BuildLogRow(isDual, g, dG, id, dId, fs, dFs, y, dY, color);
 
         _logTabel?.AddData(logRow);
         _logTabelInstructor?.AddData(logRow);
@@ -678,7 +757,8 @@ public class Recalculates : MonoBehaviour
 
     // Строка журнала: у Dual три зоны корпуса, у Single — две.
     List<object> BuildLogRow(bool isDual, float g, float dG, float id, float dId,
-                             float fs, float dFs, float y, float dY)
+                             float fs, float dFs, float y, float dY,
+                             ColorEvaluation color)
     {
         InitData initData = _qdAdapter.initData;
         List<object> row = new List<object> { _operTime.GetTimeStr() };
@@ -708,6 +788,21 @@ public class Recalculates : MonoBehaviour
         row.Add(dFs);
         row.Add(y);
         row.Add(dY);
+
+        if (color.HasValue)
+        {
+            row.Add(color.L);
+            row.Add(color.A);
+            row.Add(color.B);
+            row.Add(color.DeltaE);
+        }
+        else
+        {
+            row.Add("-");
+            row.Add("-");
+            row.Add("-");
+            row.Add("-");
+        }
 
         return row;
     }
@@ -803,12 +898,12 @@ public class Recalculates : MonoBehaviour
     //////////////// RECALC OUT DATA (Dual) ////////////////
     // G/Id переносят формулы одношнековой модели по прямой физической аналогии:
     // RectanDual.Q_f — объёмный расход через головку (аналог die.RES_f.Q_fin),
-    // QPTDual.T — температура расплава на выходе из шнеков (аналог qpt.T).
     private float GDual()
     {
         return (float)(_qdAdapter.rectanDual.Q_f * (_qdAdapter.qptDual.DataRec.Ro_ * 3600 * 1e-6));
     }
 
+    // QPTDual.T — температура расплава на выходе из шнеков (аналог qpt.T).
     private float IdDual()
     {
         const double T_kel = 273.15;

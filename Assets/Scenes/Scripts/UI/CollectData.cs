@@ -2,6 +2,7 @@ using Assets.Scenes.Scripts.UI;
 using Program;
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
 using Types;
 using TypesDual;
 using UnityEngine;
@@ -164,6 +165,28 @@ public class CollectData : MonoBehaviour
     Value GetExtruderValue()
     {
         return GetValueByName("Extruder");
+    }
+
+    // Имя текущего сценария из строки «Сценарий» формы инструктора.
+    // Используется базой правил цвета, чтобы хранить настройки отдельно
+    // для каждого сценария.
+    public string GetScenarioName()
+    {
+        Value scenario = GetValueByName("Scenario");
+        if (scenario == null) return string.Empty;
+
+        string name = scenario.Val != null ? scenario.Val.ToString() : string.Empty;
+        if (!string.IsNullOrWhiteSpace(name)) return name.Trim();
+
+        // Если поля формы ещё не сохранены, DropdownDatas.Val может вернуть
+        // пустую строку — берём подпись выбранного пункта выпадающего списка.
+        TMP_Dropdown dropdown = scenario.GetComponentInChildren<TMP_Dropdown>(true);
+        if (dropdown != null && dropdown.captionText != null)
+        {
+            return dropdown.captionText.text;
+        }
+
+        return string.Empty;
     }
 
     public ExtruderModel GetModel()
