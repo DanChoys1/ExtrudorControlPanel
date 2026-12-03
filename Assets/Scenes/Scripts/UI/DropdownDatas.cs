@@ -12,6 +12,10 @@ using UnityEngine.UI;
 
 public class DropdownDatas : Value
 {
+    public TMPro.TMP_Dropdown Dropdown
+    {
+        get { return dropdown; }
+    }
     private bool isInit = false;
 
     // Public, чтобы расчётный код (CollectData) мог определить модель

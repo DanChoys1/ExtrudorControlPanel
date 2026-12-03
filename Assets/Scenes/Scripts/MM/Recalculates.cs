@@ -8,6 +8,9 @@ using System.Threading.Tasks;
 using TMPro;
 using Types;
 using UnityEngine;
+using UnityEngine.UI;
+using Database;
+using Microsoft.EntityFrameworkCore;
 using Vector = System.Numerics.Vector2;
 
 // Выводит результаты расчёта сценария. Обе модели (Single/Dual) используют один
@@ -94,6 +97,50 @@ public class Recalculates : MonoBehaviour
 
     [SerializeField] private CreateDuplicates _createDuplicates;
 
+    // Плёнка, для которой берутся правила цвета. Если поле не задано,
+    // используется публичное FilmName (его может выставить StartStopTrain).
+    [SerializeField] private TMP_Dropdown _filmDropdown;
+    public string FilmName;
+
+    // Результаты цвета. Поля необязательные: сцена может быть собрана
+    // без цветовой панели, расчёт при этом продолжает работать.
+    [SerializeField] private Image curColor;
+    [SerializeField] private TMP_Text curColorDiff;
+    [SerializeField] private Image curColorInstructor;
+    [SerializeField] private TMP_Text curColorDiffInstructor;
+    [SerializeField] private WindowGraph delEGraph;
+    [SerializeField] private WindowGraph delEGraphInstructor;
+    [SerializeField] private WindowGraph LGraph;
+    [SerializeField] private WindowGraph aGraph;
+    [SerializeField] private WindowGraph bGraph;
+    [SerializeField] private WindowGraph LGraphInstructor;
+    [SerializeField] private WindowGraph aGraphInstructor;
+    [SerializeField] private WindowGraph bGraphInstructor;
+
+    // Привязка цветовой панели из ColorResultsBinder.
+    public void BindColorUi(bool instructor, Image color, TMP_Text diff,
+                            WindowGraph de, WindowGraph l, WindowGraph a, WindowGraph b)
+    {
+        if (instructor)
+        {
+            curColorInstructor = color;
+            curColorDiffInstructor = diff;
+            delEGraphInstructor = de;
+            LGraphInstructor = l;
+            aGraphInstructor = a;
+            bGraphInstructor = b;
+        }
+        else
+        {
+            curColor = color;
+            curColorDiff = diff;
+            delEGraph = de;
+            LGraph = l;
+            aGraph = a;
+            bGraph = b;
+        }
+    }
+
     private QPT_DIE_Adapter _qdAdapter =  new QPT_DIE_Adapter();
 
     // Заголовки журнала: общие колонки и температура третьей зоны корпуса,
@@ -106,9 +153,10 @@ public class Recalculates : MonoBehaviour
 
     private static readonly string[] LogTailHeaders =
     {
-        "G,кг/ч", "ΔG,%", "Id,%", "ΔId,%", "Fs", "ΔFs,%", "Dmix", "ΔDmix,%"
+        "G,кг/ч", "ΔG,%", "Id,%", "ΔId,%", "Fs", "ΔFs,%", "Dmix", "ΔDmix,%",
+        "dE", "L", "a", "b"
     };
-    private static readonly int[] LogTailPrecisions = { 2, 2, 2, 2, 2, 2, 2, 2 };
+    private static readonly int[] LogTailPrecisions = { 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2 };
 
     void Start()
     {
@@ -142,10 +190,12 @@ public class Recalculates : MonoBehaviour
         ApplyTableColumns(initData.model);
         ApplyWidgetsForModel(isDual);
 
+        float maxE = GetMaxDelE();
         _scenarioLabel.text = $"{train.G0:f2}\n" +
                               $"{train.Id_max:f2}\n" +
                               $"{train.Fs_max:f2}\n" +
-                              $"{train.Is0:f2}\n";
+                              $"{train.Is0:f2}";
+
 
         _operTime.SetTime(TimeSpan.FromMinutes(train.Time));
 
@@ -159,6 +209,9 @@ public class Recalculates : MonoBehaviour
         SetYMaxLine(_YTrendGraphInstructor, train.Is0);
         SetYMaxLine(_IdTrendGraphInstructor, train.Id_max);
         SetYMaxLine(_FsTrendGraphInstructor, train.Fs_max);
+
+        SetYMaxLine(delEGraph, maxE);
+        SetYMaxLine(delEGraphInstructor, maxE);
 
         // Общие поля ввода показывают параметры выбранной модели.
         if (isDual)
@@ -290,7 +343,7 @@ public class Recalculates : MonoBehaviour
     void Clear()
     {
         ClearResText(_resText);
-        ClearResText(_resTextInstructor);
+        ClearResText(_resTextInstructor, true);
 
         ClearGraph(_GTrendGraph);
         ClearGraph(_IdTrendGraph);
@@ -312,26 +365,37 @@ public class Recalculates : MonoBehaviour
         ClearGraph(_TGraphInstructor);
         ClearGraph(_WorkDotGraphInstructor);
         ClearTable(_logTabelInstructor);
+
+        ClearGraph(delEGraph);
+        ClearGraph(delEGraphInstructor);
+        ClearGraph(LGraph);
+        ClearGraph(aGraph);
+        ClearGraph(bGraph);
+        ClearGraph(LGraphInstructor);
+        ClearGraph(aGraphInstructor);
+        ClearGraph(bGraphInstructor);
     }
 
-    private static void ClearResText(TMP_Text text)
+    private static void ClearResText(TMP_Text text, bool withDiff = false)
     {
         if (text == null) return;
 
         text.text = $"{0:f2}\n" +
                     $"{0:f2}\n" +
                     $"{0:f2}\n" +
-                    $"{0:f2}\n";
+                    $"{0:f2}\n" +
+                    (withDiff ? $"{0:f2}" : string.Empty);
     }
 
-    private static void ShowResText(TMP_Text text, float g, float id, float fs, float y)
+    private static void ShowResText(TMP_Text text, float g, float id, float fs, float y, float? diff = null)
     {
         if (text == null) return;
 
         text.text = $"{g:f2}\n" +
                     $"{id:f2}\n" +
                     $"{fs:f2}\n" +
-                    $"{y:f2}\n";
+                    $"{y:f2}\n" +
+                    (diff.HasValue ? $"{diff.Value:f2}" : string.Empty);
     }
 
     private static void ClearGraph(WindowGraph graph)
@@ -429,11 +493,17 @@ public class Recalculates : MonoBehaviour
         float y = isDual ? DmixDual() : Dmix();
         float dY = y / (float)Math.Max(train.Is0, 1e-5) * 100 - 100;
 
-        if (_createDuplicates != null) _createDuplicates.setTransitionValue(id);
+        (Vector3 lab, Color color, float diff) = GetColorAndDiffFromBaseById(id);
+
+        if (_createDuplicates != null)
+        {
+            _createDuplicates.setTransitionValue(id);
+            _createDuplicates.setExtrudatColor(color, diff >= 0);
+        }
 
         /// Показатели качества процесса
         ShowResText(_resText, g, id, fs, y);
-        ShowResText(_resTextInstructor, g, id, fs, y);
+        ShowResText(_resTextInstructor, g, id, fs, y, diff >= 0 ? diff : (float?)null);
 
         /// Графики P(Z), T(Z) и степень заполнения X
         if (isDual)
@@ -509,8 +579,11 @@ public class Recalculates : MonoBehaviour
         _FsTrendGraphInstructor?.AddData(new Vector(minutes, fs));
         _YTrendGraphInstructor?.AddData(new Vector(minutes, y));
 
+        /// Цветовые характеристики
+        UpdateColorUi(lab, color, diff, minutes);
+
         /// Журнал
-        List<object> logRow = BuildLogRow(isDual, g, dG, id, dId, fs, dFs, y, dY);
+        List<object> logRow = BuildLogRow(isDual, g, dG, id, dId, fs, dFs, y, dY, lab, diff);
 
         _logTabel?.AddData(logRow);
         _logTabelInstructor?.AddData(logRow);
@@ -678,7 +751,7 @@ public class Recalculates : MonoBehaviour
 
     // Строка журнала: у Dual три зоны корпуса, у Single — две.
     List<object> BuildLogRow(bool isDual, float g, float dG, float id, float dId,
-                             float fs, float dFs, float y, float dY)
+                             float fs, float dFs, float y, float dY, Vector3 lab, float diff)
     {
         InitData initData = _qdAdapter.initData;
         List<object> row = new List<object> { _operTime.GetTimeStr() };
@@ -708,8 +781,54 @@ public class Recalculates : MonoBehaviour
         row.Add(dFs);
         row.Add(y);
         row.Add(dY);
+        row.Add(diff >= 0 ? diff : 0f);
+        row.Add(lab.x);
+        row.Add(lab.y);
+        row.Add(lab.z);
 
         return row;
+    }
+
+    // Обновляет цветовой образец, текст и графики (если они есть в сцене).
+    void UpdateColorUi(Vector3 lab, Color color, float diff, float minutes)
+    {
+        if (curColor != null)
+        {
+            curColor.color = diff >= 0 ? color : Color.gray;
+        }
+
+        if (curColorInstructor != null)
+        {
+            curColorInstructor.color = diff >= 0 ? color : Color.gray;
+        }
+
+        string colorText = diff >= 0
+            ? $"dE = {diff:f2}\nL = {lab.x:f2}\na = {lab.y:f2}\nb = {lab.z:f2}"
+            : "dE = —\nL = —\na = —\nb = —";
+
+        if (curColorDiff != null)
+        {
+            curColorDiff.text = colorText;
+        }
+
+        if (curColorDiffInstructor != null)
+        {
+            curColorDiffInstructor.text = colorText;
+        }
+
+        if (diff < 0) return;
+
+        delEGraph?.AddData(new Vector(minutes, diff));
+        delEGraphInstructor?.AddData(new Vector(minutes, diff));
+
+        LGraph?.AddData(new Vector(minutes, lab.x));
+        LGraphInstructor?.AddData(new Vector(minutes, lab.x));
+
+        aGraph?.AddData(new Vector(minutes, lab.y));
+        aGraphInstructor?.AddData(new Vector(minutes, lab.y));
+
+        bGraph?.AddData(new Vector(minutes, lab.z));
+        bGraphInstructor?.AddData(new Vector(minutes, lab.z));
     }
 
     // Единая точка вывода графиков: вторая серия необязательна.
@@ -741,6 +860,91 @@ public class Recalculates : MonoBehaviour
     private static T LastOrNull<T>(List<T> list) where T : class
     {
         return (list != null && list.Count > 0) ? list[list.Count - 1] : null;
+    }
+
+    // Имя плёнки: сначала селектор сценария, затем значение, выставленное извне.
+    private string ResolveFilmName()
+    {
+        if (_filmDropdown == null)
+        {
+            _filmDropdown = FindFilmDropdown();
+        }
+
+        if (_filmDropdown != null)
+        {
+            string caption = _filmDropdown.captionText != null ? _filmDropdown.captionText.text : null;
+            if (!string.IsNullOrWhiteSpace(caption)) return caption.Trim();
+        }
+
+        return string.IsNullOrWhiteSpace(FilmName) ? null : FilmName.Trim();
+    }
+
+    private static TMP_Dropdown FindFilmDropdown()
+    {
+        foreach (DropdownDatas dd in UnityEngine.Object.FindObjectsOfType<DropdownDatas>(true))
+        {
+            if (dd != null && dd.name == "Film") return dd.Dropdown;
+        }
+
+        return null;
+    }
+
+    private float GetMaxDelE()
+    {
+        string filmName = ResolveFilmName();
+        if (filmName == null) return 0f;
+
+        try
+        {
+            using var ctx = new ExtrusionContext();
+            Film film = ctx.Films.AsNoTracking().FirstOrDefault(f => f.Type == filmName);
+            return film == null ? 0f : (float)film.MaxDelE;
+        }
+        catch (Exception e)
+        {
+            UnityEngine.Debug.LogWarning($"[Recalculates] Не удалось прочитать MaxDelE для плёнки '{filmName}': {e.Message}");
+            return 0f;
+        }
+    }
+
+    // Возвращает Lab-координаты, RGB-цвет и ΔE относительно базового цвета.
+    // diff < 0 означает, что для текущего Id правило не найдено.
+    private (Vector3 lab, Color color, float diff) GetColorAndDiffFromBaseById(float id)
+    {
+        string filmName = ResolveFilmName();
+        if (filmName == null) return (Vector3.zero, Color.gray, -1f);
+
+        try
+        {
+            using var ctx = new ExtrusionContext();
+            List<ColorInterval> intervals = ctx.ColorIntervals
+                .Include(ci => ci.Film)
+                .Where(ci => ci.Film.Type == filmName)
+                .AsNoTracking()
+                .ToList();
+
+            if (intervals.Count == 0) return (Vector3.zero, Color.gray, -1f);
+
+            ColorInterval current = intervals
+                .Where(i => i.MaxDelE > id && i.MinDelE <= id)
+                .OrderBy(i => i.MinDelE)
+                .FirstOrDefault();
+
+            if (current == null) return (Vector3.zero, Color.gray, -1f);
+
+            ColorInterval baseInterval = intervals.FirstOrDefault(i => i.IsBaseColor)
+                                         ?? intervals.OrderBy(i => i.MinDelE).First();
+
+            Vector3 lab = new Vector3(current.L, current.a, current.b);
+            Vector3 baseLab = new Vector3(baseInterval.L, baseInterval.a, baseInterval.b);
+
+            return (lab, ColorHelper.LabToRGB(lab), ColorHelper.GetLabColorsDiff(baseLab, lab));
+        }
+        catch (Exception e)
+        {
+            UnityEngine.Debug.LogWarning($"[Recalculates] Не удалось рассчитать цвет для плёнки '{filmName}': {e.Message}");
+            return (Vector3.zero, Color.gray, -1f);
+        }
     }
 
     private float G()

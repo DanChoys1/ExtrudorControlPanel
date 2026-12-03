@@ -10,6 +10,9 @@ public class CreateDuplicates : MonoBehaviour
     [SerializeField] private float dilay = 10f;
     [SerializeField] private float destroyDilay = 10f;
 
+    public Color extrudatColor = Color.gray;
+    private bool extrudatColorEnabled = false;
+
     private List<GameObject> extrudatPrefabs = new List<GameObject>();
     int prefCount = 0;
 
@@ -52,7 +55,12 @@ public class CreateDuplicates : MonoBehaviour
         GameObject newObj = Instantiate(extrudatPrefabs[Random.Range(0, prefCount)], gameObject.transform);
         newObj.GetComponent<Rigidbody>().drag = Random.value;
         newObj.GetComponent<BoxCollider>().material.bounciness = Random.value;
-        newObj.GetComponent<Testure>().transitionValue = transitionValue;
+        var testure = newObj.GetComponent<Testure>();
+        if (testure != null)
+        {
+            testure.transitionValue = transitionValue;
+            testure.SetExtrudatColor(extrudatColor, extrudatColorEnabled);
+        }
         newObj.SetActive(true);
 
         Destroy(newObj, destroyDilay);
@@ -63,5 +71,16 @@ public class CreateDuplicates : MonoBehaviour
     public void setTransitionValue(float trValue)
     {
         transitionValue = trValue;
+    }
+
+    public void setExtrudatColor(Color color)
+    {
+        setExtrudatColor(color, true);
+    }
+
+    public void setExtrudatColor(Color color, bool enabled)
+    {
+        extrudatColor = color;
+        extrudatColorEnabled = enabled;
     }
 }

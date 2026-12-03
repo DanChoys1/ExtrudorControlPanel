@@ -7,11 +7,16 @@ public class Testure : MonoBehaviour
     public Texture texture3;
     public float transitionValue;
 
+    [Header("Цвет по правилам")]
+    public Color extrudatColor = Color.gray;
+
     private Material material;
+    private bool useExtrudatColor;
 
     void Start()
     {
         material = GetComponent<Renderer>().material;
+        ApplyColor();
     }
 
     void Update()
@@ -34,5 +39,22 @@ public class Testure : MonoBehaviour
             material.SetTexture("_BlendTex", texture3);
             material.SetFloat("_Blend", blendValue);
         }
+
+        ApplyColor();
+    }
+
+    public void SetExtrudatColor(Color color, bool enabled)
+    {
+        extrudatColor = color;
+        useExtrudatColor = enabled;
+        ApplyColor();
+    }
+
+    private void ApplyColor()
+    {
+        if (material == null) return;
+
+        material.SetColor("_Color", extrudatColor);
+        material.SetFloat("_ColorBlend", useExtrudatColor ? 1f : 0f);
     }
 }
