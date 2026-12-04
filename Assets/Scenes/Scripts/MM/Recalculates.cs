@@ -980,7 +980,11 @@ public class Recalculates : MonoBehaviour
 
     private float Dmix()
     {
-        return (float)(_qdAdapter.qpt.Sav * t_av());
+        // Старый расчет
+        //return (float)(_qdAdapter.qpt.Sav * t_av());
+
+        // Перенесенный расчет из D:\Projects\ExtrudorControlPanel\ММ\TOPP\EXTRUDER QPT воскресенского
+        return (float)_qdAdapter.qpt.SSDS;
     }
 
     private double t_av()

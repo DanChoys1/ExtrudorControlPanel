@@ -6,7 +6,7 @@ using System.Linq;
 
 namespace Program
 {
-    class QPT
+    partial class QPT
     {
         public QPT(){}
 
@@ -207,6 +207,7 @@ namespace Program
                 X_PL_LIST.Add(new List<double>());
 
                 JSum = 0;
+                SsdsReset();
                 double Z = 0;
                 for (iSect = 0; iSect < nSect; iSect++) //{Циклы по секциям}
                 {
@@ -316,6 +317,7 @@ namespace Program
                                 {
                                     func = 0.001;
                                     Chorda(Q_delta0, dQ_delta, tQ_delta, ref Q_delta, ref func, find_Q_delta);
+                                    dpdzTemp = dp_dz; // QPT.PAS 671: ветка Chorda тоже снимает dp_dz после Roots()
                                 }
                                 else //{ при напорном течении }
                                 {
@@ -376,6 +378,7 @@ namespace Program
                                     Qj_delta = Q_delta;
                                     b_a = st * H * H * H / (12 * Mu_a * nL * sn * (e * cs + H));
                                     sign_dp = (dp_dz == 0) ? 0 : dp_dz / Math.Abs(dp_dz);
+                                    dpdzTemp = dp_dz;
                                     if (dp_dz != 0)
                                     {
                                         dp_dz = (nL * Q_B * fd - Q_M - a_ * g_) / 
@@ -434,6 +437,7 @@ namespace Program
                                 Volume += H * W * dz * nL;
                             }
                             
+                            SsdsScrewedStep(i);
                             if (ic == nPrint || i == SCT[iSect].n_cykle)
                             {
                                 ic = 0;
@@ -476,6 +480,7 @@ namespace Program
                             ic++;
 
                             CalcIsNarezannay(); //Сумирует Is для рассчета степени смешения
+                            SsdsScrewedAccumulate(iSect, i);
                         }
                         Z += SCT[iSect].L_sect / sn;
 
@@ -572,6 +577,7 @@ namespace Program
                                 Volume += Math.PI * (rH * rH - rB * rB) * dz;
                             }
 
+                            SsdsSmoothStep(i);
                             if (ic == nPrint || i == SCT[iSect].n_cykle)
                             {
                                 ic = 0;
@@ -594,6 +600,7 @@ namespace Program
                             ic++;
 
                             CalcIsGladkay();
+                            SsdsSmoothAccumulate(iSect, i);
                         } //{ конец цикла по i для гладкой секции }
                         Z += SCT[iSect].L_sect;
                     }
@@ -645,6 +652,7 @@ namespace Program
             Res.b = b;
             Res.n = m;
             Res.T0 = T0;
+            SsdsFinishAlpha();
         }
 
         /// Моя Ф для расчета Is для рассчета степени смешения нарезанная секция
@@ -809,6 +817,8 @@ namespace Program
                 f1 = f2;
                 f3 = f4;
                 f5 = f6;
+                ssdsI0M[i] = I0;
+                ssdsI1M[i] = I1;
             }
         }
         
