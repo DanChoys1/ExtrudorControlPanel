@@ -12,6 +12,7 @@ namespace Program
 
         public void init(InitData initData, bool isAloneQ = false)
         {
+            VUL = initData.vulcan;
             init(initData.data, initData.sect, initData.cyl, initData.dop, isAloneQ);
         }
 
@@ -208,6 +209,7 @@ namespace Program
 
                 JSum = 0;
                 SsdsReset();
+                MvulReset();
                 double Z = 0;
                 for (iSect = 0; iSect < nSect; iSect++) //{Циклы по секциям}
                 {
@@ -438,6 +440,7 @@ namespace Program
                             }
                             
                             SsdsScrewedStep(i);
+                            MvulScrewedStep(i);
                             if (ic == nPrint || i == SCT[iSect].n_cykle)
                             {
                                 ic = 0;
@@ -578,6 +581,7 @@ namespace Program
                             }
 
                             SsdsSmoothStep(i);
+                            MvulSmoothStep(i);
                             if (ic == nPrint || i == SCT[iSect].n_cykle)
                             {
                                 ic = 0;
@@ -641,6 +645,7 @@ namespace Program
                 //Результат
                 Res.MT[i_Alfa] = T;
                 Res.MP[i_Alfa] = p * 1E-6;
+                MvulFinishAlpha();
 
             }//{ Цикла по TETA };
 

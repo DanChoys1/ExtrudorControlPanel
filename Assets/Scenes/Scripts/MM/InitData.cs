@@ -15,10 +15,13 @@ namespace Program
         public ExtruderModel model = ExtruderModel.Single;
 
         ////////// QPT //////////
-        public DATA_ data = new DATA_();
+        // Новые поля вулканизации получают значения по умолчанию сразу,
+        // в том числе при new InitData(false) из CollectData.
+        public DATA_ data = new DATA_ { T_ini = 30, T_eqv = 151, t_in_eq = 40, t_op_eq = 540 };
         public SECT[] sect = new SECT[3];
         public CYLINDER[] cyl = new CYLINDER[2];
         public DOP_DATA dop = new DOP_DATA();
+        public Types.VULCAN vulcan = Types.VULCAN.CreateDefault();
         public RESULT res = new RESULT();
 
         ////////// DIE //////////

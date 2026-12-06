@@ -112,9 +112,48 @@ namespace Types
                         //дм^3/мин}
             T_scr;  //{Альтернативная температура червяка, град.Ц.}
 
+        // Vulcanization data (single-screw model), used by QPT.MVUL.cs.
+        public double
+            T_ini,
+            T_eqv,
+            t_in_eq,
+            t_op_eq;
         public double[]
             Lam_kor,   //{ Координаты границ секций корпуса, мм }
             T_kor;     //{ Температуры секций корпуса, град.Цельсия }
+    }
+
+    public struct VULCAN
+    {
+        public int
+            n_inter;
+        public int[]
+            i_int;
+        public double[]
+            t_eq_int,
+            E_R_int;
+
+        // Defaults copied from InitData.CreateDefaultVulcan() (dual model),
+        // so the single-screw model has a working table out of the box.
+        public static VULCAN CreateDefault()
+        {
+            VULCAN v = new VULCAN();
+            v.n_inter = 2;
+
+            v.i_int = new int[21];
+            v.i_int[0] = 0; v.i_int[1] = 1; v.i_int[2] = 2;
+            v.i_int[3] = 3; v.i_int[4] = 4;
+
+            v.t_eq_int = new double[21];
+            v.t_eq_int[0] = 0; v.t_eq_int[1] = 40; v.t_eq_int[2] = 540;
+            v.t_eq_int[3] = 81.6; v.t_eq_int[4] = 81.6;
+
+            v.E_R_int = new double[21];
+            v.E_R_int[0] = 0; v.E_R_int[1] = 9000; v.E_R_int[2] = 11000;
+            v.E_R_int[3] = 8875; v.E_R_int[4] = 9750;
+
+            return v;
+        }
     }
 
     public struct CYLINDER //= ARRAY[1..14] of RECORD
