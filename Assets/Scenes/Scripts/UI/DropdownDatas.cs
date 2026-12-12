@@ -248,7 +248,12 @@ public class DropdownDatas : Value
         var optVal = optVals[CurrOptText];
         foreach (var val in currVals)
         {
-            if (!EqualsObjs(val.Value.Val, optVal[val.Key]))
+            // Параметр есть в форме, но ещё не сохранён в БД — считаем, что
+            // значение не менялось (иначе KeyNotFoundException).
+            if (!optVal.TryGetValue(val.Key, out object stored))
+                continue;
+
+            if (!EqualsObjs(val.Value.Val, stored))
                 return true;
         }
 
