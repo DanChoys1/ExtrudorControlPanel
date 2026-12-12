@@ -5,6 +5,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Filtering;
 using Object = UnityEngine.Object;
 
 /// <summary>
@@ -94,6 +96,7 @@ public static class ExtruderControlPanelBuilder
         Texture2D mainLabel = MainSwitchLabelTexture();
         Texture2D logo = CollinLogoTexture();
         Texture2D knobScale = KnobScaleTexture();
+        Texture2D speedScale = SpeedScaleTexture();
 
         Add(mats, "Yellow", Standard("ECP_Yellow", Color.white, 0.10f, 0.55f, yellowTex));
         Add(mats, "YellowDark", Standard("ECP_YellowDark", Color.white, 0.05f, 0.50f, yellowDarkTex));
@@ -130,6 +133,7 @@ public static class ExtruderControlPanelBuilder
         Add(mats, "MainLabel", UnlitTexture("ECP_MainLabel", mainLabel));
         Add(mats, "Logo", UnlitTexture("ECP_Logo", logo));
         Add(mats, "KnobScale", Standard("ECP_KnobScale", Color.white, 0.0f, 0.18f, knobScale));
+        Add(mats, "SpeedScale", Standard("ECP_SpeedScale", Color.white, 0.0f, 0.18f, speedScale));
 
         Add(mats, "LineBeige", Unlit("ECP_LineBeige", new Color(0.72f, 0.67f, 0.48f)));
         Add(mats, "LineBlack", Unlit("ECP_LineBlack", new Color(0.035f, 0.035f, 0.04f)));
@@ -840,6 +844,47 @@ public static class ExtruderControlPanelBuilder
         return SaveTexture("ECP_KnobScale", tex);
     }
 
+    // Шкала об/мин для BlackKnob: 0..100 вместо 0..3.
+    // Ход ручки -120°..+120°, поэтому подписи идут по сектору 240°:
+    //   0 — снизу-слева (210°), 50 — сверху (90°), 100 — снизу-справа (-30°).
+    // Пиксели текстуры задаются снизу-вверх (SetPixels32), поэтому углы
+    // совпадают с математическими без отражения.
+    static Texture2D SpeedScaleTexture()
+    {
+        const int S = 512;
+        var px = new Color32[S * S];
+        FillRect(px, S, 0, 0, S - 1, S - 1, new Color32(205, 203, 194, 255));
+        Color32 ink = new Color32(30, 30, 28, 255);
+
+        FillRing(px, S, 256, 256, 242, 250, ink);
+
+        // Деления через 5 об/мин, крупные — через 25.
+        for (int i = 0; i <= 20; i++)
+        {
+            float value = i * 5f;
+            float a = 210f - value * 2.4f;
+            bool major = (i % 5 == 0);
+            DrawPolarLine(px, S, 256, 256, a, major ? 210 : 228, 242, major ? 4 : 2, ink);
+        }
+
+        int[] labels = { 0, 25, 50, 75, 100 };
+        foreach (int value in labels)
+        {
+            float a = (210f - value * 2.4f) * Mathf.Deg2Rad;
+            int x = Mathf.RoundToInt(256 + Mathf.Cos(a) * 186f);
+            int y = Mathf.RoundToInt(256 + Mathf.Sin(a) * 186f);
+            DrawText(px, S, value.ToString(), x, y, 7, ink, true);
+        }
+
+        var tex = new Texture2D(S, S, TextureFormat.RGBA32, true);
+        tex.SetPixels32(px);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        tex.anisoLevel = 4;
+        tex.Apply(true, false);
+        return SaveTexture("ECP_SpeedScale", tex);
+    }
+
     // Width/height aware variants for the tall, narrow current-meter face.
     static void SetPx2(Color32[] p, int W, int H, int x, int y, Color32 c)
     {
@@ -963,9 +1008,20 @@ public static class ExtruderControlPanelBuilder
         BuildFrame(frame);
         BuildCabinet(cabinet);
         BuildControlPanel(panel);
+
+        // Якорь лицевой панели: по нему ExtruderModelVisibility совмещает модель
+        // с DualPanelTarget в сцене (замена старой ecp на месте).
+        var panelAnchor = New("PanelAnchor", panel).transform;
+        panelAnchor.localPosition = new Vector3(0.13f, 1.0f, -0.43f);
+        panelAnchor.localRotation = Quaternion.identity;
+
         BuildExtruder(extruder);
         BuildHopper(extruder);
         BuildCables(cables);
+
+        // Связка 3D-панели с формой и расчётом; ручки и стрелку компонент
+        // находит сам по путям внутри prefab.
+        root.gameObject.AddComponent<DualPanelController>();
     }
 
     static void BuildFrame(Transform t)
@@ -1143,16 +1199,16 @@ public static class ExtruderControlPanelBuilder
 
         for (int i = 0; i < rows.Length; i++)
         {
-            BuildJumo(t, -0.40f, rows[i], faces[i], "JUMO_" + (i + 1), serials[i]);
+            BuildJumo(t, -0.40f, rows[i], faces[i], "JUMO_" + (i + 1), serials[i], i);
             BuildNarrowModule(t, -0.175f, rows[i], "CURRENT_" + (i + 1));
         }
 
-        // fourth temperature controller, top middle
-        BuildJumo(t, 0.115f, 1.36f, M("Jumo3"), "JUMO_4", "3208");
+        // fourth temperature controller, top middle (декоративный)
+        BuildJumo(t, 0.115f, 1.36f, M("Jumo3"), "JUMO_4", "3208", -1);
         BuildNarrowModule(t, 0.335f, 1.36f, "CURRENT_4");
     }
 
-    static void BuildJumo(Transform parent, float x, float y, Material faceMat, string name, string serial)
+    static void BuildJumo(Transform parent, float x, float y, Material faceMat, string name, string serial, int zoneIndex)
     {
         var unit = New(name, parent).transform;
         unit.localPosition = new Vector3(x, y, -0.401f);
@@ -1178,9 +1234,24 @@ public static class ExtruderControlPanelBuilder
         pivot.localPosition = new Vector3(0f, 0f, -0.030f);
         pivot.localRotation = Quaternion.Euler(0f, 180f, 0f);
         AddKnobMesh(pivot.gameObject, 0.055f, 0.045f, M("KnobSilver"), true);
-        AddClickRotate(pivot.gameObject, 15f, -60f, 60f);
         Cyl(pivot, "Cap", new Vector3(0f, 0f, 0.047f), 0.018f, 0.006f, M("Steel"), Quaternion.Euler(90f, 0f, 0f), false);
-        AddJumoPointer(pivot, 110f);
+
+        if (zoneIndex >= 0)
+        {
+            // Указатель встаёт на середину шкалы (225 °C): ход ручки -120..+120
+            // точно совпадает со шкалой 50..400 °C.
+            AddJumoPointer(pivot, 225f);
+            AddVrPanelKnob(
+                pivot.gameObject,
+                (VrPanelKnob.PanelParameter)((int)VrPanelKnob.PanelParameter.BarrelZone1 + zoneIndex),
+                50f, 400f, 90f, -120f, 120f, 5f);
+        }
+        else
+        {
+            // JUMO_4 остаётся декоративным.
+            AddClickRotate(pivot.gameObject, 15f, -60f, 60f);
+            AddJumoPointer(pivot, 110f);
+        }
 
         // small bottom set-point potentiometers
         BuildSmallSetpoint(unit, -0.045f, -0.075f, "XP1");
@@ -1349,15 +1420,21 @@ public static class ExtruderControlPanelBuilder
 
     static void BuildBlackKnob(Transform t, float x, float y)
     {
-        Cyl(t, "BlackKnobScale", new Vector3(x, y, -0.414f), 0.075f, 0.006f, M("KnobScale"), Quaternion.Euler(90f, 0f, 0f), false);
+        Cyl(t, "BlackKnobScale", new Vector3(x, y, -0.414f), 0.075f, 0.006f, M("SpeedScale"), Quaternion.Euler(90f, 0f, 0f), false);
         Cyl(t, "BlackKnobRing", new Vector3(x, y, -0.422f), 0.055f, 0.012f, M("Steel"), Quaternion.Euler(90f, 0f, 0f), false);
 
         var knob = New("BlackKnob", t).transform;
         knob.localPosition = new Vector3(x, y, -0.432f);
         knob.localRotation = Quaternion.Euler(0f, 180f, 0f);
         AddKnobMesh(knob.gameObject, 0.048f, 0.045f, M("Black"), true);
-        AddClickRotate(knob.gameObject, 15f, -120f, 120f);
+        // белый указатель на торце ручки: локальный +Z смотрит наружу
+        Box(knob, "Pointer", new Vector3(0f, 0.030f, 0.047f), new Vector3(0.006f, 0.030f, 0.004f), M("White"), false);
         Cyl(knob, "Cap", new Vector3(0f, 0f, 0.047f), 0.016f, 0.006f, M("Steel"), Quaternion.Euler(90f, 0f, 0f), false);
+
+        AddVrPanelKnob(
+            knob.gameObject,
+            VrPanelKnob.PanelParameter.ScrewSpeed,
+            0f, 100f, 10f, -120f, 120f, 1f);
     }
 
     static void BuildRedLamp(Transform t, float x, float y)
@@ -1922,6 +1999,56 @@ public static class ExtruderControlPanelBuilder
         so.FindProperty("rotAng").floatValue = step;
         so.FindProperty("minAng").floatValue = min;
         so.FindProperty("maxAng").floatValue = max;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // Интерактивная VR-ручка: XRSimpleInteractable + XRPokeFilter + VrPanelKnob.
+    // Без XRPokeFilter правый XRPokeInteractor (requirePokeFilter = true) не считает
+    // ручку валидной целью, и наконечник контроллера не «входит» в ручку.
+    static void AddVrPanelKnob(
+        GameObject go,
+        VrPanelKnob.PanelParameter parameter,
+        float min, float max, float value,
+        float angleMin, float angleMax,
+        float step)
+    {
+        var simple = go.GetComponent<XRSimpleInteractable>();
+        if (simple == null)
+            simple = go.AddComponent<XRSimpleInteractable>();
+
+        var collider = go.GetComponent<Collider>();
+        if (collider != null && go.GetComponent<XRPokeFilter>() == null)
+        {
+            var pokeFilter = go.AddComponent<XRPokeFilter>();
+
+            // Рука входит в ручку спереди: локальный +Z ручки смотрит наружу
+            // (Euler(0,180,0)), поэтому нужна NegativeZ, а не Z.
+            var config = pokeFilter.pokeConfiguration.Value;
+            if (config != null)
+            {
+                config.pokeDirection = PokeAxis.NegativeZ;
+            }
+
+            pokeFilter.pokeInteractable = simple;
+            pokeFilter.pokeCollider = collider;
+        }
+
+        var knob = go.AddComponent<VrPanelKnob>();
+
+        var so = new SerializedObject(knob);
+        so.FindProperty("parameter").enumValueIndex = (int)parameter;
+        so.FindProperty("minValue").floatValue = min;
+        so.FindProperty("maxValue").floatValue = max;
+        so.FindProperty("angleAtMin").floatValue = angleMin;
+        so.FindProperty("angleAtMax").floatValue = angleMax;
+        so.FindProperty("step").floatValue = step;
+        so.FindProperty("currentValue").floatValue = value;
+        // Базовая ориентация ручек панели (локальный +Z смотрит наружу).
+        so.FindProperty("baseRotationEuler").vector3Value = new Vector3(0f, 180f, 0f);
+        so.FindProperty("pokeRotationSign").floatValue = -1f;
+        so.FindProperty("pokeRadiusThreshold").floatValue = 0.015f;
+        so.FindProperty("maxPokeDeltaPerFrame").floatValue = 25f;
+        so.FindProperty("pokeMaxDistance").floatValue = 0.12f;
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 

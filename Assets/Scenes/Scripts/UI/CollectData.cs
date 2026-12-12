@@ -145,6 +145,46 @@ public class CollectData : MonoBehaviour
         SetValuesGroup(initData.datDual, "FluxDataDual");
     }
 
+    // Помощники для внешних систем (3D-панель): находят элементы формы даже
+    // когда SetTaskCanvas скрыт после нажатия «Старт» (includeInactive).
+    public ValuesGroupArray FindGroupArray(string name)
+    {
+        foreach (var arr in GetComponentsInChildren<ValuesGroupArray>(true))
+        {
+            if (arr != null && arr.name == name)
+            {
+                return arr;
+            }
+        }
+
+        return null;
+    }
+
+    // DATA_Dual разбита на несколько групп с одинаковым именем (N_ лежит в
+    // Block_Screw1), поэтому нужен перебор всех групп, а не первая встречная.
+    public Value FindValueInGroups(string groupName, string fieldName)
+    {
+        foreach (var group in GetComponentsInChildren<ValuesGroup>(true))
+        {
+            if (group == null || group.name != groupName) continue;
+
+            try
+            {
+                Dictionary<string, Value> vals = group.GetVals();
+                if (vals.TryGetValue(fieldName, out Value value))
+                {
+                    return value;
+                }
+            }
+            catch (System.ArgumentException)
+            {
+                // Дубликаты имён в группе — идём дальше.
+            }
+        }
+
+        return null;
+    }
+
     // Модель расчёта определяется строкой выбора модели "ExtruderModel" на форме.
     // Если строки нет, работает прежнее автоопределение по марке экструдера
     // (Extruder -> ExtruderType -> MathModel).

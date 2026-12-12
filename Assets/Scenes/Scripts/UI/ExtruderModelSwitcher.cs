@@ -1,4 +1,5 @@
 using Assets.Scenes.Scripts.UI;
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -30,6 +31,13 @@ public class ExtruderModelSwitcher : MonoBehaviour
     private readonly Dictionary<GameObject, bool> fitterEnabled = new Dictionary<GameObject, bool>();
     private readonly Dictionary<GameObject, CanvasGroup> groups = new Dictionary<GameObject, CanvasGroup>();
     private bool prepared;
+
+    // Текущая выбранная модель (для переключения 3D-моделей в сцене).
+    public bool IsDualModel { get; private set; }
+
+    // Событие вызывается из Apply(): при старте, выборе модели и выборе марки
+    // экструдера. Не статическое: слушатели подписываются на конкретный экземпляр.
+    public event Action<bool> ModelChanged;
 
     private void Awake()
     {
@@ -156,6 +164,9 @@ public class ExtruderModelSwitcher : MonoBehaviour
         SetPanelsVisible(dualPanels, isDual);
 
         RebuildLayout();
+
+        IsDualModel = isDual;
+        ModelChanged?.Invoke(isDual);
     }
 
     private void SetPanelsVisible(List<GameObject> panels, bool visible)

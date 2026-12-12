@@ -84,8 +84,32 @@ public class ValuesGroupArray : Value
         }
     }
 
+    // Группы вкладок. Перебираются через TabsManager, а не GetComponentsInChildren:
+    //   * неактивный шаблон вкладки (TabPrefab) не попадает в список;
+    //   * скрытый SetTaskCanvas (после «Старт») не обнуляет список, поэтому форма
+    //     по-прежнему читается и пишется.
     public List<ValuesGroup> GetGroups()
     {
+        TabsManager tm = GetTabsManager();
+        if (tm != null && tm.TabsCount() > 0)
+        {
+            List<ValuesGroup> result = new List<ValuesGroup>();
+            foreach (TabsManager.Tab tab in tm.GetTabs())
+            {
+                if (tab == null || tab.tab == null) continue;
+
+                foreach (ValuesGroup group in tab.tab.GetComponentsInChildren<ValuesGroup>(true))
+                {
+                    if (group != null && GetOwningArray(group.transform) == this)
+                    {
+                        result.Add(group);
+                    }
+                }
+            }
+
+            if (result.Count > 0) return result;
+        }
+
         return GetComponentsInChildren<ValuesGroup>().ToList();
     }
 
@@ -103,8 +127,41 @@ public class ValuesGroupArray : Value
     public MyList<Value> GetDropdownDatasVal()
     {
         MyList<Value> arr = new();
+
+        TabsManager tm = GetTabsManager();
+        if (tm != null && tm.TabsCount() > 0)
+        {
+            foreach (TabsManager.Tab tab in tm.GetTabs())
+            {
+                if (tab == null || tab.tab == null) continue;
+
+                foreach (DropdownDatas dd in tab.tab.GetComponentsInChildren<DropdownDatas>(true))
+                {
+                    if (dd != null && GetOwningArray(dd.transform) == this)
+                    {
+                        arr.Add(dd);
+                    }
+                }
+            }
+
+            if (arr.Count > 0) return arr;
+        }
+
         arr.AddRange(GetComponentsInChildren<DropdownDatas>());
         return arr;
+    }
+
+    // Ближайший ValuesGroupArray над элементом формы (обход работает и в
+    // неактивной иерархии, в отличие от GetComponentInParent).
+    private ValuesGroupArray GetOwningArray(Transform element)
+    {
+        for (Transform t = element; t != null; t = t.parent)
+        {
+            ValuesGroupArray arr = t.GetComponent<ValuesGroupArray>();
+            if (arr != null) return arr;
+        }
+
+        return null;
     }
 
     public void SetSize(int size)

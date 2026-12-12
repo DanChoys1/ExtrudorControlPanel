@@ -134,7 +134,10 @@ namespace Program
                                     {
                                         i_Var_2(iSect);
                                     }
-                                    while (!(Math.Abs((Q_delta - Qj_delta) / Q_B) < 0.001 || test < 15));
+                                    // Выход по сходимости ИЛИ по пределу итераций (iter_screw
+                                    // увеличивает test). Раньше после 15-й итерации условие
+                                    // вырождалось в бесконечный цикл при расхождении/NaN.
+                                    while (Math.Abs((Q_delta - Qj_delta) / Q_B) >= 0.001 && test < 15);
                                 }
                                 i_Var_3(iSect);
                             }
@@ -251,7 +254,7 @@ namespace Program
                                     do
                                     {
                                         i_Var_2(iSect);
-                                    } while (!(Math.Abs((Q_delta - Qj_delta) / Q_B) < 0.001 || test < 15));
+                                    } while (Math.Abs((Q_delta - Qj_delta) / Q_B) >= 0.001 && test < 15);
                                 }
                                 i_Var_3(iSect);
                             }
@@ -813,7 +816,9 @@ namespace Program
                     x1 = x;
                     y1 = y;
                 }
-                v = (k > 30) && !transit;
+                // Жёсткий предел итераций: в режиме бисекции (transit) при NaN
+                // или расхождении цикл иначе не завершится никогда.
+                v = (k > 30);
             }
             while (!(((Math.Abs(x2 - x1) < tx) && transit) || (Math.Abs(y) <= ty) || v));
 
@@ -857,7 +862,9 @@ namespace Program
                 for (int j = 0; j <= n_Eta; j++)
                     Del += Math.Pow((Mu_ef[j] - Mu_eff[j]) / fMax, 2);
                 Del = Math.Sqrt(Del / n_Eta);
-                IterEnd = (itera == 40) || (Del < 0.002);
+                // NaN означает расхождение итерации: выходим сразу, иначе 40
+                // бесполезных проходов на каждой секции и фактическое зависание.
+                IterEnd = (itera == 40) || (Del < 0.002) || double.IsNaN(Del);
                 for (j = 0; j <= n_Eta; j++)
                     Mu_ef[j] = Mu_eff[j];
             }
@@ -1042,7 +1049,7 @@ namespace Program
                 }
 
                 Del = Math.Sqrt(Del / n_Eta);
-                IterEnd = (itera == 40) || (Del < 0.002);
+                IterEnd = (itera == 40) || (Del < 0.002) || double.IsNaN(Del);
 
                 for (j = 0; j <= n_Eta; j++)
                 {
@@ -1191,7 +1198,7 @@ namespace Program
                     Del += Math.Pow((Mu_ef[j] - Mu_eff[j]) / fMax, 2);
                 }
                 Del = Math.Sqrt(Del / n_Eta);
-                IterEnd = (itera == 40) || (Del < 0.002);
+                IterEnd = (itera == 40) || (Del < 0.002) || double.IsNaN(Del);
                 for (j = 0; j <= n_Eta; j++)
                 {
                     Mu_ef[j] = Mu_eff[j];

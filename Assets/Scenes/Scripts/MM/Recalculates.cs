@@ -472,7 +472,41 @@ public class Recalculates : MonoBehaviour
         RecalcOutDataAsync();
     }
 
+    // Защита от параллельных пересчётов: при быстром вращении ручки 3D-панели
+    // Task.Run(() => _qdAdapter.initDual()) не должен запускаться несколько раз.
+    // Пока идёт расчёт, запрос только взводит флаг и повторяется после завершения.
+    private bool _recalculating;
+    private bool _recalcQueued;
+
     async void RecalcOutDataAsync()
+    {
+        if (_recalculating)
+        {
+            _recalcQueued = true;
+            return;
+        }
+
+        _recalculating = true;
+        try
+        {
+            await RecalcOutDataAsyncCore();
+        }
+        catch (Exception e)
+        {
+            UnityEngine.Debug.LogError("[Recalculates] " + e);
+        }
+        finally
+        {
+            _recalculating = false;
+            if (_recalcQueued)
+            {
+                _recalcQueued = false;
+                RecalcOutData();
+            }
+        }
+    }
+
+    async Task RecalcOutDataAsyncCore()
     {
         InitData initData = _qdAdapter.initData;
         bool isDual = initData.model == ExtruderModel.Dual;
@@ -653,6 +687,31 @@ public class Recalculates : MonoBehaviour
         if (text == null) return fallback;
 
         return double.TryParse(text.text, out double value) ? value : fallback;
+    }
+
+    // Ввод с физической 3D-панели (VR): обороты червяка и температуры трёх зон
+    // корпуса. T1/T2 проходят через поля HUD (их перезаписывает ApplyInputsDual),
+    // T3 пишется прямо в данные расчёта: отдельного поля на HUD для третьей зоны нет.
+    public void ApplyPhysicalPanelInputs(double n, double t1, double t2, double t3)
+    {
+        if (_qdAdapter.initData == null) return;
+
+        InitData initData = _qdAdapter.initData;
+        if (initData.model != ExtruderModel.Dual) return;
+
+        if (_shnekSpeed != null) _shnekSpeed.text = n.ToString("f1");
+        if (_temp1 != null) _temp1.text = t1.ToString("f1");
+        if (_temp2 != null) _temp2.text = t2.ToString("f1");
+
+        if (initData.cylinderDual != null && initData.cylinderDual.Length > 2)
+        {
+            initData.cylinderDual[2].T_W_k_ = t3;
+        }
+
+        RecalcShnekSpeed();
+        SetTempTarget1();
+        SetTempTarget2();
+        RecalcOutData();
     }
 
     // Рабочая точка головки: у обеих моделей это зависимость давления от расхода.
