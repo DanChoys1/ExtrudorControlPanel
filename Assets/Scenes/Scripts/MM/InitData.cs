@@ -317,8 +317,10 @@ namespace Program
             train.Designation = "train1";
             train.Time = 30;
             train.G0 = 50;
-            train.Id_max = 5;
+            // train.Id_max теперь означает MVUL_max, %.
+            train.Id_max = 100;
             train.Fs_max = 0.1;
+            // train.Is0 — целевой SSDS (SSDS0), задаётся сценарием.
 
             ////////// QPTDual //////////
             //dataDual

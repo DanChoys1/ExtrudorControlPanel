@@ -162,15 +162,16 @@ public static class ColorUiBuilder
         if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
     }
 
-    // В блоке инструктора добавляем пятую строку к подписи G / Id / Fs / Is.
+    // В блоке инструктора добавляем пятую строку к подписи G / MVUL / Fs / SSDS.
     static void SetInstructorResultLabel(GameObject root)
     {
         foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true))
         {
             string value = text.text.Replace("\r", "").TrimEnd();
-            if (value == "G\nId\nFs\nIs" || value.StartsWith("G\nId\nFs\nIs\n"))
+            if (value == "G\nMVUL\nFs\nSSDS" || value.StartsWith("G\nMVUL\nFs\nSSDS\n") ||
+                value == "G\nId\nFs\nIs" || value.StartsWith("G\nId\nFs\nIs\n"))
             {
-                text.text = "G\nId\nFs\nIs\ndE";
+                text.text = "G\nMVUL\nFs\nSSDS\ndE";
                 ApplyFont(text, "Assets/Scenes/Fonts/times-new-roman SDF.asset");
                 EditorUtility.SetDirty(text);
                 return;

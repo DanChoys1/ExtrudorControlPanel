@@ -15,8 +15,8 @@ using Vector = System.Numerics.Vector2;
 
 // Выводит результаты расчёта сценария. Обе модели (Single/Dual) используют один
 // и тот же набор элементов формы:
-//   * текстовый блок G / Id / Fs / Dmix (обучаемый и инструктор),
-//   * тренды G, Id, Fs, Dmix,
+//   * текстовый блок G / MVUL / Fs / SSDS (обучаемый и инструктор),
+//   * тренды G, MVUL, Fs, SSDS,
 //   * графики P(Z) и T(Z) — у Dual две серии (шнек 1 и шнек 2),
 //   * рабочую точку «расход — давление» в головке,
 //   * таблицу Z-P-T и журнал.
@@ -24,6 +24,8 @@ using Vector = System.Numerics.Vector2;
 // и на состав колонок таблиц, который задаётся в ApplyTableColumns.
 // График степени заполнения канала (X) считается только в одношнековой модели,
 // поэтому для Dual он скрывается.
+// Имена полей _IdTrendGraph/_YTrendGraph сохранены для совместимости со сценой:
+// _IdTrendGraph теперь показывает MVUL, _YTrendGraph — SSDS.
 public class Recalculates : MonoBehaviour
 {
     [SerializeField] private EntryValuePanel _entrPanel;
@@ -66,9 +68,9 @@ public class Recalculates : MonoBehaviour
     [SerializeField] private TMP_Text       _resText;
 
     [SerializeField] private WindowGraph    _GTrendGraph;
-    [SerializeField] private WindowGraph    _IdTrendGraph;
+    [SerializeField] private WindowGraph    _IdTrendGraph; // теперь тренд MVUL
     [SerializeField] private WindowGraph    _FsTrendGraph;
-    [SerializeField] private WindowGraph    _YTrendGraph;
+    [SerializeField] private WindowGraph    _YTrendGraph;  // теперь тренд SSDS
 
     [SerializeField] private WindowGraph    _XGraph;
     [SerializeField] private WindowGraph    _PGraph;
@@ -82,9 +84,9 @@ public class Recalculates : MonoBehaviour
     [SerializeField] private TMP_Text       _resTextInstructor;
 
     [SerializeField] private WindowGraph    _GTrendGraphInstructor;
-    [SerializeField] private WindowGraph    _IdTrendGraphInstructor;
+    [SerializeField] private WindowGraph    _IdTrendGraphInstructor; // теперь тренд MVUL
     [SerializeField] private WindowGraph    _FsTrendGraphInstructor;
-    [SerializeField] private WindowGraph    _YTrendGraphInstructor;
+    [SerializeField] private WindowGraph    _YTrendGraphInstructor;  // теперь тренд SSDS
 
     [SerializeField] private WindowGraph    _XGraphInstructor;
     [SerializeField] private WindowGraph    _PGraphInstructor;
@@ -151,9 +153,10 @@ public class Recalculates : MonoBehaviour
     };
     private static readonly int[] LogBasePrecisions = { -1, 2, 2, 2 };
 
+    // id/dId в журнале теперь MVUL/ΔMVUL, y/dY — SSDS/ΔSSDS.
     private static readonly string[] LogTailHeaders =
     {
-        "G,кг/ч", "ΔG,%", "Id,%", "ΔId,%", "Fs", "ΔFs,%", "Dmix", "ΔDmix,%",
+        "G,кг/ч", "ΔG,%", "MVUL,%", "ΔMVUL,%", "Fs", "ΔFs,%", "SSDS", "ΔSSDS,%",
         "dE", "L", "a", "b"
     };
     private static readonly int[] LogTailPrecisions = { 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2 };
@@ -191,6 +194,8 @@ public class Recalculates : MonoBehaviour
         ApplyWidgetsForModel(isDual);
 
         float maxE = GetMaxDelE();
+        // Значения сценария: G0 / MVUL_max / Fs_max / SSDS0.
+        // Имена полей Train.Id_max и Train.Is0 сохранены.
         _scenarioLabel.text = $"{train.G0:f2}\n" +
                               $"{train.Id_max:f2}\n" +
                               $"{train.Fs_max:f2}\n" +
@@ -199,15 +204,16 @@ public class Recalculates : MonoBehaviour
 
         _operTime.SetTime(TimeSpan.FromMinutes(train.Time));
 
-        // Тренды G / Id / Fs / Dmix одинаковы для обеих моделей.
+        // Тренды G / MVUL / Fs / SSDS одинаковы для обеих моделей.
         SetYMaxLine(_GTrendGraph, train.G0);
-        SetYMaxLine(_YTrendGraph, train.Is0);
-        SetYMaxLine(_IdTrendGraph, train.Id_max);
+        // train.Id_max теперь MVUL_max, train.Is0 — целевой SSDS.
+        SetYMaxLine(_YTrendGraph, train.Is0);      // линия цели SSDS
+        SetYMaxLine(_IdTrendGraph, train.Id_max);  // линия цели MVUL
         SetYMaxLine(_FsTrendGraph, train.Fs_max);
 
         SetYMaxLine(_GTrendGraphInstructor, train.G0);
-        SetYMaxLine(_YTrendGraphInstructor, train.Is0);
-        SetYMaxLine(_IdTrendGraphInstructor, train.Id_max);
+        SetYMaxLine(_YTrendGraphInstructor, train.Is0);      // линия цели SSDS
+        SetYMaxLine(_IdTrendGraphInstructor, train.Id_max);  // линия цели MVUL
         SetYMaxLine(_FsTrendGraphInstructor, train.Fs_max);
 
         SetYMaxLine(delEGraph, maxE);
@@ -486,22 +492,39 @@ public class Recalculates : MonoBehaviour
 
         float g = isDual ? GDual() : G();
         float dG = g / (float)Math.Max(train.G0, 1e-5) * 100 - 100;
-        float id = isDual ? IdDual() : Id();
-        float dId = Math.Max(id / (float)train.Id_max * 100 - 100, 0);
+
+        // id: теперь это MVUL (степень подвулканизации, %), а не индекс термодеструкции.
+        // Старый расчёт Id сохранён в Id()/IdDual().
+        //float id = isDual ? IdDual() : Id();
+        float id = isDual ? MvulDual() : Mvul();
+
+        // train.Id_max теперь означает MVUL_max (%), формула отклонения сохраняется.
+        float dId = Math.Max(id / (float)Math.Max(train.Id_max, 1e-5) * 100 - 100, 0);
+
         float fs = isDual ? FsDual() : Fs();
         float dFs = Math.Max(fs / (float)train.Fs_max * 100 - 100, 0);
-        float y = isDual ? DmixDual() : Dmix();
-        float dY = y / (float)Math.Max(train.Is0, 1e-5) * 100 - 100;
 
+        // y: теперь это SSDS (степень смешения).
+        // Для Dual SSDS пока не считается — выводим 0.
+        // Старый расчёт Dmix сохранён в Dmix()/DmixDual().
+        //float y = isDual ? DmixDual() : Dmix();
+        float y = isDual ? 0f : (float)_qdAdapter.qpt.SSDS;
+
+        // Для Dual SSDS = 0, поэтому и отклонение 0 (а не -100).
+        //float dY = y / (float)Math.Max(train.Is0, 1e-5) * 100 - 100;
+        float dY = isDual ? 0f : y / (float)Math.Max(train.Is0, 1e-5) * 100 - 100;
+
+        // Цвет/ΔE теперь определяются по MVUL (id).
         (Vector3 lab, Color color, float diff) = GetColorAndDiffFromBaseById(id);
 
         if (_createDuplicates != null)
         {
+            // id теперь MVUL.
             _createDuplicates.setTransitionValue(id);
             _createDuplicates.setExtrudatColor(color, diff >= 0);
         }
 
-        /// Показатели качества процесса
+        /// Показатели качества процесса: id = MVUL, y = SSDS.
         ShowResText(_resText, g, id, fs, y);
         ShowResText(_resTextInstructor, g, id, fs, y, diff >= 0 ? diff : (float?)null);
 
@@ -566,7 +589,8 @@ public class Recalculates : MonoBehaviour
         }
         _XPTTabel?.SetData(xptRows);
 
-        /// Тренды G / Id / Fs / Dmix
+        /// Тренды G / MVUL / Fs / SSDS.
+        /// Поля _IdTrendGraph и _YTrendGraph сохранены, но теперь это MVUL и SSDS.
         float minutes = (float)_operTime.GetMin();
 
         _GTrendGraph?.AddData(new Vector(minutes, g));
@@ -582,7 +606,7 @@ public class Recalculates : MonoBehaviour
         /// Цветовые характеристики
         UpdateColorUi(lab, color, diff, minutes);
 
-        /// Журнал
+        /// Журнал: id/dId — MVUL/ΔMVUL, y/dY — SSDS/ΔSSDS.
         List<object> logRow = BuildLogRow(isDual, g, dG, id, dId, fs, dFs, y, dY, lab, diff);
 
         _logTabel?.AddData(logRow);
@@ -750,8 +774,11 @@ public class Recalculates : MonoBehaviour
     }
 
     // Строка журнала: у Dual три зоны корпуса, у Single — две.
-    List<object> BuildLogRow(bool isDual, float g, float dG, float id, float dId,
-                             float fs, float dFs, float y, float dY, Vector3 lab, float diff)
+    List<object> BuildLogRow(bool isDual, float g, float dG,
+                             float id, float dId, // id/dId — MVUL/ΔMVUL
+                             float fs, float dFs,
+                             float y, float dY,   // y/dY — SSDS/ΔSSDS
+                             Vector3 lab, float diff)
     {
         InitData initData = _qdAdapter.initData;
         List<object> row = new List<object> { _operTime.GetTimeStr() };
@@ -908,7 +935,8 @@ public class Recalculates : MonoBehaviour
     }
 
     // Возвращает Lab-координаты, RGB-цвет и ΔE относительно базового цвета.
-    // diff < 0 означает, что для текущего Id правило не найдено.
+    // Параметр id теперь содержит MVUL (степень подвулканизации).
+    // diff < 0 означает, что для текущего MVUL правило не найдено.
     private (Vector3 lab, Color color, float diff) GetColorAndDiffFromBaseById(float id)
     {
         string filmName = ResolveFilmName();
@@ -952,6 +980,19 @@ public class Recalculates : MonoBehaviour
         return (float)(_qdAdapter.die.RES_f.Q_fin * (_qdAdapter.qpt.DataRec.Ro_* 3600 * 1e-6));
     }
     
+    // MVUL: степень использования индукционного периода вулканизации, %.
+    // После финального пересчёта с фиксированным Q (isAloneQ = true)
+    // в массиве остаётся один элемент — значение на рабочей точке.
+    private float Mvul()
+    {
+        double[] mvul = _qdAdapter.qpt.MVUL;
+        if (mvul == null || mvul.Length == 0) return 0f;
+
+        double value = mvul[0];
+        return (double.IsNaN(value) || double.IsInfinity(value)) ? 0f : (float)value;
+    }
+
+    // Старый расчёт Id. На UI больше не выводится; сохранён по требованию.
     private float Id()
     {
         const double T_kel = 273.15;
@@ -978,6 +1019,7 @@ public class Recalculates : MonoBehaviour
         return (float)(Q_s / Q);
     }
 
+    // Старый расчёт Dmix. Сохранён; для Single сейчас возвращает qpt.SSDS.
     private float Dmix()
     {
         // Старый расчет
@@ -1009,7 +1051,8 @@ public class Recalculates : MonoBehaviour
     }
 
     //////////////// RECALC OUT DATA (Dual) ////////////////
-    // G/Id переносят формулы одношнековой модели по прямой физической аналогии:
+    // G/MVUL берутся из рабочей точки; Id()/IdDual() оставлены как старый расчёт.
+    // Формулы G перенесены по прямой физической аналогии:
     // RectanDual.Q_f — объёмный расход через головку (аналог die.RES_f.Q_fin),
     // QPTDual.T — температура расплава на выходе из шнеков (аналог qpt.T).
     private float GDual()
@@ -1017,6 +1060,18 @@ public class Recalculates : MonoBehaviour
         return (float)(_qdAdapter.rectanDual.Q_f * (_qdAdapter.qptDual.DataRec.Ro_ * 3600 * 1e-6));
     }
 
+    // То же для двухшнековой модели: QPTDual хранит MVUL в Res.MVUL.
+    // В QPTDual.Fin_Q нет защиты от t_in_eq = 0, поэтому NaN/Infinity отбрасываются.
+    private float MvulDual()
+    {
+        double[] mvul = _qdAdapter.qptDual.Res.MVUL;
+        if (mvul == null || mvul.Length == 0) return 0f;
+
+        double value = mvul[0];
+        return (double.IsNaN(value) || double.IsInfinity(value)) ? 0f : (float)value;
+    }
+
+    // Старый расчёт Id для Dual. На UI больше не выводится; сохранён.
     private float IdDual()
     {
         const double T_kel = 273.15;
@@ -1053,6 +1108,7 @@ public class Recalculates : MonoBehaviour
     // не хранит. Здесь используется среднее время пребывания расплава в обоих
     // каналах шнеков как единственная доступная оценка интенсивности смешения.
     // Заменить точной формулой, когда появится аналог Sav для двухшнекового процесса.
+    // Старый расчёт Dmix для Dual. Не вызывается; для Dual SSDS = 0.
     private float DmixDual()
     {
         return (float)t_avDual();
