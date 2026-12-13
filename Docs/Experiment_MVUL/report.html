@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вычислительный эксперимент: расчёт MVUL при изменении входных данных</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; line-height: 1.55; max-width: 1180px;
+         margin: 24px auto; padding: 0 28px; color: #1d1d1d; background: #fff; }
+  h1 { font-size: 28px; border-bottom: 3px solid #3b6ea5; padding-bottom: 8px; }
+  h2 { font-size: 22px; margin-top: 34px; border-bottom: 1px solid #c9d6e5; padding-bottom: 4px; }
+  h3 { font-size: 18px; margin-top: 24px; }
+  p { margin: 10px 0; }
+  code { background: #eef2f7; padding: 1px 5px; border-radius: 3px; font-size: 0.95em; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+  th, td { border: 1px solid #b9c6d4; padding: 5px 8px; text-align: right; }
+  th { background: #e8eef6; }
+  td:first-child, th:first-child { text-align: left; }
+  .table-wrap { overflow-x: auto; }
+  figure { margin: 18px 0; text-align: center; }
+  figure img { max-width: 100%; border: 1px solid #c9d6e5; border-radius: 4px; }
+  figcaption { font-size: 13px; color: #444; margin-top: 6px; }
+  blockquote { margin: 12px 0; padding: 10px 16px; background: #f5f8fc;
+                border-left: 4px solid #3b6ea5; }
+  hr { border: 0; border-top: 1px solid #c9d6e5; margin: 28px 0; }
+  ul, ol { margin: 8px 0 8px 24px; }
+  @media print { body { max-width: none; margin: 0; } figure { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<h1>Вычислительный эксперимент: расчёт MVUL при изменении входных данных</h1>
+<p><strong>Задание преподавателя (А. Полосин):</strong> провести вычислительный эксперимент — задать новые значения входных данных для термопласта и вычислить MVUL при них, чтобы понять, что получаем при различных входных данных.</p>
+<p><strong>Что сделано:</strong> в работающем приложении (Play Mode, интерфейс инструктора) последовательно изменялись управляющие воздействия — частота вращения шнека <code>N</code> и температуры зон корпуса <code>Tb1</code>, <code>Tb2</code> — с пересчётом математической модели. Для каждого шага зафиксированы показатели качества <code>G</code>, <code>MVUL</code>, <code>Fs</code>, <code>SSDS</code>, изменения на графиках и строки журнала (протокола).</p>
+<p><strong>Сценарии:</strong></p>
+<ul><li><code>Scen1</code> — одношнековый экструдер (<code>Extruder1</code>, плёнка <code>Film1</code>, полимер <code>Polymer1</code>);</li></ul>
+<ul><li><code>ScenDual3</code> — двухшнековый экструдер (<code>ExtruderDual2</code>, плёнка <code>FilmDual1</code>, полимер <code>PolymerDual1</code>).</li></ul>
+<p><strong>Заданные диапазоны (цели) из сценария:</strong></p>
+<div class="table-wrap"><table>
+<thead><tr><th>Сценарий</th><th>G0, кг/ч</th><th>MVUL_max, %</th><th>Fs_max</th><th>SSDS0</th></tr></thead>
+<tbody>
+<tr><td><code>Scen1</code></td><td>40</td><td>100</td><td>4</td><td>2000</td></tr>
+<tr><td><code>ScenDual3</code></td><td>50</td><td>100</td><td>0,1</td><td>0</td></tr>
+</tbody></table></div>
+<p>На графиках красная линия — это заданное значение / предел (<code>G0</code>, <code>MVUL_max</code>, <code>Fs_max</code>, <code>SSDS0</code>).</p>
+<blockquote><strong>Примечание.</strong> Правая часть экрана — форма сценария (номинальные параметры экструдера, корпуса, головки, шнека и полимера). Управляющие воздействия, которые изменяются в ходе эксперимента (<code>N</code>, <code>Tb1</code>, <code>Tb2</code>), отображаются и фиксируются в левой части — в журнале «Протокол»; именно эти значения передаются в расчёт. Скриншоты сделаны в работающем приложении (Play Mode), а не являются макетами.</blockquote>
+<blockquote><strong>Про MVUL для термопластов.</strong> В соответствии с пояснением преподавателя, для термопластов переменная <code>MVUL</code> интерпретируется как <strong>индекс термодеструкции</strong> (степень необратимого превращения). Используется та же формула, что и для степени вулканизации резиновых смесей: <code>RES.MVUL = time_eqv / t_in_eq * 100</code>. В интерфейсе подпись пока остаётся прежней — «Степень подвулканизации экструдата (MVUL)». Превышение <code>MVUL &gt; 100 %</code> означает выход за допустимую степень необратимого превращения (для термопласта — термодеструкции).</blockquote>
+<hr>
+<h2>1. Одношнековый экструдер — <code>Scen1</code></h2>
+<h3>1.1. Ход эксперимента</h3>
+<p>Эксперимент начат с исходных данных сценария: <code>N = 10 об/мин</code>, <code>Tb1 = 190 °C</code>, <code>Tb2 = 150 °C</code>. Затем последовательно:</p>
+<ol>
+<li>увеличена частота вращения шнека до <code>N = 16 об/мин</code> — попытка вывести производительность на задание <code>G0 = 40 кг/ч</code>;</li>
+<li>снижены температуры корпуса до <code>Tb1 = 160 °C</code>, <code>Tb2 = 130 °C</code> — попытка уменьшить MVUL;</li>
+<li>увеличена частота вращения до <code>N = 30 об/мин</code> — попытка увеличить степень смешения (SSDS);</li>
+<li>выбрана компромиссная рабочая точка <code>N = 16,5 об/мин</code>, <code>Tb1 = 150 °C</code>, <code>Tb2 = 120 °C</code>;</li>
+<li>для проверки предела по SSDS частота вращения увеличена до <code>N = 50 об/мин</code>, <code>Tb1 = 140 °C</code>, <code>Tb2 = 110 °C</code>;</li>
+<li>выполнен возврат в компромиссную рабочую точку.</li>
+</ol>
+<h3>1.2. Результаты (из журнала приложения)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Время</th><th>N, об/мин</th><th>Tb1, °C</th><th>Tb2, °C</th><th>G, кг/ч</th><th>ΔG, %</th><th>MVUL, %</th><th>ΔMVUL, %</th><th>Fs</th><th>SSDS</th></tr></thead>
+<tbody>
+<tr><td>0:01</td><td>10,00</td><td>190,00</td><td>150,00</td><td>24,87</td><td>−37,82</td><td><strong>265,17</strong></td><td>165,17</td><td>0,00</td><td>1250,65</td></tr>
+<tr><td>2:00</td><td>16,00</td><td>190,00</td><td>150,00</td><td>39,91</td><td>−0,24</td><td><strong>83,76</strong></td><td>0,00</td><td>0,00</td><td>1247,28</td></tr>
+<tr><td>4:01</td><td>16,00</td><td>160,00</td><td>130,00</td><td>39,26</td><td>−1,85</td><td><strong>54,33</strong></td><td>0,00</td><td>0,00</td><td>1267,00</td></tr>
+<tr><td>6:01</td><td>30,00</td><td>160,00</td><td>130,00</td><td>71,75</td><td>79,38</td><td><strong>21,55</strong></td><td>0,00</td><td>0,13</td><td>1298,38</td></tr>
+<tr><td>8:01</td><td>16,50</td><td>150,00</td><td>120,00</td><td>40,06</td><td>0,15</td><td><strong>44,45</strong></td><td>0,00</td><td>0,07</td><td>1279,91</td></tr>
+<tr><td>10:01</td><td>50,00</td><td>140,00</td><td>110,00</td><td>86,87</td><td>117,17</td><td><strong>12,96</strong></td><td>0,00</td><td>0,72</td><td>1748,33</td></tr>
+<tr><td>12:01</td><td>16,50</td><td>150,00</td><td>120,00</td><td>40,06</td><td>0,15</td><td><strong>44,45</strong></td><td>0,00</td><td>0,07</td><td>1279,91</td></tr>
+</tbody></table></div>
+<p><code>ΔG = G/G0·100 − 100</code> — относительное отклонение от задания; <code>ΔMVUL</code> — превышение предела (0 означает, что MVUL в допустимом диапазоне).</p>
+<h3>1.3. Скриншоты</h3>
+<p><strong>Исходное состояние (N = 10; Tb1 = 190; Tb2 = 150): G = 24,87; MVUL = 265,17 % — выше предела 100 %.</strong></p>
+<figure><img src="scen1/01_baseline.png" alt="Scen1, исходное состояние"><figcaption>Scen1, исходное состояние</figcaption></figure>
+<p><strong>Шаг 1. N = 16: производительность вышла на задание (39,91 кг/ч), MVUL снизился до 83,76 % и вошёл в допустимый диапазон.</strong></p>
+<figure><img src="scen1/02_N16.png" alt="Scen1, шаг 1"><figcaption>Scen1, шаг 1</figcaption></figure>
+<p><strong>Шаг 2. Снижение температур до 160/130 °C уменьшило MVUL до 54,33 % при сохранении G ≈ 39,3 кг/ч.</strong></p>
+<figure><img src="scen1/03_T160_130.png" alt="Scen1, шаг 2"><figcaption>Scen1, шаг 2</figcaption></figure>
+<p><strong>Шаг 3 (6:01). N = 30: MVUL = 21,55 %, SSDS вырос до 1298,38, но G = 71,75 кг/ч — выше задания 40 кг/ч. Виден конфликт показателей.</strong></p>
+<figure><img src="scen1/04_N30_tradeoff.png" alt="Scen1, шаг 3 — конфликт показателей"><figcaption>Scen1, шаг 3 — конфликт показателей</figcaption></figure>
+<p><strong>Шаги 4–5 (8:01 и 10:01). Сначала выбрана компромиссная точка N = 16,5; Tb = 150/120 (G = 40,06; MVUL = 44,45). Затем для проверки предела SSDS частота увеличена до N = 50; Tb = 140/110: SSDS = 1748,33 (ближе к цели 2000), MVUL = 12,96 %, но G = 86,87 кг/ч — далеко от задания.</strong></p>
+<figure><img src="scen1/05_N50_tradeoff.png" alt="Scen1, шаги 4–5 — попытка вывести SSDS к 2000"><figcaption>Scen1, шаги 4–5 — попытка вывести SSDS к 2000</figcaption></figure>
+<p><strong>Шаг 6 (12:01). Возврат в компромиссную точку N = 16,5; Tb1 = 150; Tb2 = 120: G = 40,06 кг/ч, MVUL = 44,45 %, Fs = 0,07, SSDS = 1279,91. На графиках виден весь ход эксперимента.</strong></p>
+<figure><img src="scen1/06_final.png" alt="Scen1, итоговое состояние"><figcaption>Scen1, итоговое состояние</figcaption></figure>
+<p><strong>Журнал эксперимента (все строки с входными данными и MVUL):</strong></p>
+<figure><img src="scen1/zoom_log.png" alt="Scen1, журнал"><figcaption>Scen1, журнал</figcaption></figure>
+<p><strong>Распределение давления и температуры по длине шнека в итоговой рабочей точке:</strong></p>
+<figure><img src="scen1/zoom_process_final.png" alt="Scen1, профили процесса"><figcaption>Scen1, профили процесса</figcaption></figure>
+<p><strong>Для сравнения — профили при N = 50 (давление заметно выше, SSDS больше):</strong></p>
+<figure><img src="scen1/zoom_process_N50.png" alt="Scen1, профили при N = 50"><figcaption>Scen1, профили при N = 50</figcaption></figure>
+<h3>1.4. Выводы по Scen1</h3>
+<ul><li>Увеличение <code>N</code> с 10 до 16 об/мин одновременно вывело <code>G</code> на задание (24,87 → 39,91 кг/ч) и уменьшило <code>MVUL</code> с 265,17 до 83,76 % — за счёт сокращения времени пребывания материала в экструдере. Оба показателя вошли в заданные диапазоны.</li></ul>
+<ul><li>Дополнительное снижение температур корпуса с 190/150 до 160/130 °C уменьшило <code>MVUL</code> до 54,33 % практически без изменения <code>G</code>.</li></ul>
+<ul><li>Дальнейшее увеличение <code>N</code> до 30 и 50 об/мин снижает <code>MVUL</code> (до 21,55 и 12,96 %) и увеличивает <code>SSDS</code> (до 1298 и 1748), но выводит <code>G</code> за задание (71,75 и 86,87 кг/ч). Это наглядно показывает многокритериальный характер задачи: нельзя одновременно «идеально» удовлетворить все показатели одним управляющим воздействием.</li></ul>
+<ul><li>Компромиссная точка <code>N = 16,5; Tb1 = 150; Tb2 = 120</code> обеспечивает <code>G = 40,06 кг/ч</code>, <code>MVUL = 44,45 %</code>, <code>Fs = 0,07</code> — в заданных диапазонах. <code>SSDS</code> при этом 1279,91, то есть выше исходного уровня, но цель 2000 в данной конфигурации не достигается.</li></ul>
+<hr>
+<h2>2. Двухшнековый экструдер — <code>ScenDual3</code></h2>
+<h3>2.1. Ход эксперимента</h3>
+<p>Исходные данные сценария: <code>N = 10 об/мин</code>, <code>Tb1 = 90 °C</code>, <code>Tb2 = 90 °C</code>. Затем:</p>
+<ol>
+<li>частота вращения уменьшена до <code>N = 5,2 об/мин</code>, температуры снижены до 70/70 °C — вывод <code>G</code> на задание <code>G0 = 50 кг/ч</code>;</li>
+<li>температуры повышены до 120/120 °C — проверка влияния температуры на MVUL;</li>
+<li>температуры снижены до 60/60 °C — возврат MVUL в допустимый диапазон.</li>
+</ol>
+<h3>2.2. Результаты (из журнала приложения)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Время</th><th>N, об/мин</th><th>Tb1, °C</th><th>Tb2, °C</th><th>Tb3, °C</th><th>G, кг/ч</th><th>ΔG, %</th><th>MVUL, %</th><th>ΔMVUL, %</th><th>Fs</th><th>SSDS</th></tr></thead>
+<tbody>
+<tr><td>0:00</td><td>10,00</td><td>90,00</td><td>90,00</td><td>0,00</td><td>100,87</td><td>101,74</td><td><strong>31,24</strong></td><td>0,00</td><td>1,10</td><td>0,00</td></tr>
+<tr><td>2:00</td><td>5,20</td><td>70,00</td><td>70,00</td><td>0,00</td><td>50,89</td><td>1,78</td><td><strong>26,17</strong></td><td>0,00</td><td>1,13</td><td>0,00</td></tr>
+<tr><td>4:00</td><td>5,20</td><td>120,00</td><td>120,00</td><td>0,00</td><td>51,75</td><td>3,50</td><td><strong>136,11</strong></td><td>36,11</td><td>1,12</td><td>0,00</td></tr>
+<tr><td>6:00</td><td>5,20</td><td>60,00</td><td>60,00</td><td>0,00</td><td>50,92</td><td>1,83</td><td><strong>18,90</strong></td><td>0,00</td><td>1,13</td><td>0,00</td></tr>
+</tbody></table></div>
+<h3>2.3. Скриншоты</h3>
+<p><strong>Исходное состояние (N = 10; Tb = 90/90): G = 100,87 кг/ч при задании 50; MVUL = 31,24 %; Fs = 1,10.</strong></p>
+<figure><img src="scendual3/01_baseline.png" alt="ScenDual3, исходное состояние"><figcaption>ScenDual3, исходное состояние</figcaption></figure>
+<p><strong>Шаг 1. N = 5,2; Tb = 70/70: G = 50,89 кг/ч — производительность выведена на задание; MVUL = 26,17 %.</strong></p>
+<figure><img src="scendual3/02_N5.2_T70.png" alt="ScenDual3, шаг 1"><figcaption>ScenDual3, шаг 1</figcaption></figure>
+<p><strong>Шаг 2. Tb = 120/120: MVUL вырос до 136,11 % — выше предела 100 %, при этом G остался около 51,75 кг/ч. Видно сильное влияние температуры на MVUL.</strong></p>
+<figure><img src="scendual3/03_T120_MVUL_out.png" alt="ScenDual3, шаг 2 — MVUL выше предела"><figcaption>ScenDual3, шаг 2 — MVUL выше предела</figcaption></figure>
+<p><strong>Шаг 3. Tb = 60/60: MVUL снизился до 18,90 % — возврат в допустимый диапазон при G = 50,92 кг/ч.</strong></p>
+<figure><img src="scendual3/04_T60_MVUL_in.png" alt="ScenDual3, шаг 3 — MVUL в диапазоне"><figcaption>ScenDual3, шаг 3 — MVUL в диапазоне</figcaption></figure>
+<p><strong>Журнал эксперимента (входные данные и MVUL по шагам):</strong></p>
+<figure><img src="scendual3/zoom_log.png" alt="ScenDual3, журнал"><figcaption>ScenDual3, журнал</figcaption></figure>
+<p><strong>Распределение давления и температуры по длине шнеков (две серии — два шнека):</strong></p>
+<figure><img src="scendual3/zoom_process.png" alt="ScenDual3, профили процесса"><figcaption>ScenDual3, профили процесса</figcaption></figure>
+<h3>2.4. Выводы по ScenDual3</h3>
+<ul><li>Уменьшение <code>N</code> с 10 до 5,2 об/мин вывело производительность на задание: <code>G</code> снизилась с 100,87 до 50,89 кг/ч (ΔG = +1,78 %).</li></ul>
+<ul><li>Температура корпуса сильно влияет на <code>MVUL</code>: при 120/120 °C MVUL возрастает до 136,11 % (выше предела 100 %), при 60/60 °C снижается до 18,90 %. Это подтверждает работоспособность расчёта MVUL для двухшнековой модели и возможность управлять показателем температурой.</li></ul>
+<ul><li><code>Fs</code> в двухшнековой модели остаётся около 1,1 и не выходит на заданный предел 0,1 (ΔFs ≈ +1000 %). Это известно: в двухшнековой модели доля твёрдой фазы не рассчитывается полноценно (нет модели плавления), используется приближённая оценка. Показатель приведён для полноты, но не является управляемым в данной реализации.</li></ul>
+<ul><li><code>SSDS</code> для двухшнековой модели в текущей версии не рассчитывается (в журнале 0), поэтому его изменение на графике не показано.</li></ul>
+<hr>
+<h2>3. Общие выводы</h2>
+<ol>
+<li><strong>Расчёт MVUL работает и реагирует на новые входные данные.</strong> Для одношнекового сценария MVUL изменяется от 265,17 % до 12,96 % при изменении <code>N</code> и температур; для двухшнекового — от 18,90 % до 136,11 %.</li>
+<li><strong>Основные управляющие воздействия:</strong></li>
+</ol>
+<ul><li>частота вращения шнека <code>N</code> — сильно влияет на <code>G</code> и <code>MVUL</code> (рост <code>N</code> увеличивает <code>G</code>, снижает время пребывания и MVUL);</li></ul>
+<ul><li>температуры зон корпуса <code>Tb1</code>, <code>Tb2</code> — заметно влияют на <code>MVUL</code> (снижение температуры уменьшает MVUL), почти не меняя <code>G</code> в рассмотренном диапазоне.</li></ul>
+<ol>
+<li><strong>Показатели качества можно привести в заданные диапазоны:</strong></li>
+</ol>
+<ul><li><code>Scen1</code>: <code>N = 16,5</code>, <code>Tb1 = 150</code>, <code>Tb2 = 120</code> → <code>G = 40,06</code> (задание 40), <code>MVUL = 44,45</code> (предел 100), <code>Fs = 0,07</code> (предел 4);</li></ul>
+<ul><li><code>ScenDual3</code>: <code>N = 5,2</code>, <code>Tb = 60/60</code> → <code>G = 50,92</code> (задание 50), <code>MVUL = 18,90</code> (предел 100).</li></ul>
+<ol>
+<li><strong>Есть ограничения и конфликты показателей:</strong></li>
+</ol>
+<ul><li>в <code>Scen1</code> цель <code>SSDS = 2000</code> не достигается: максимум в эксперименте 1748,33 при <code>N = 50</code>, но тогда <code>G = 86,87</code> — далеко за заданием. Компромисс даёт <code>SSDS ≈ 1280</code>;</li></ul>
+<ul><li>в <code>ScenDual3</code> <code>Fs</code> не приводится к 0,1 из-за приближённого расчёта доли твёрдой фазы; <code>SSDS</code> для двухшнековой модели пока не вычисляется.</li></ul>
+<ol>
+<li><strong>Журнал (протокол) приложения</strong> фиксирует все шаги: входные <code>N</code>, <code>Tb1</code>, <code>Tb2</code>, выходные <code>G</code>, <code>MVUL</code>, <code>Fs</code>, <code>SSDS</code> и отклонения <code>Δ</code> — это готовое документальное подтверждение вычислительного эксперимента.</li>
+</ol>
+<hr>
+<h2>4. Файлы</h2>
+<ul><li>Полный набор скриншотов: <code>Docs/Experiment_MVUL/scen1/</code> и <code>Docs/Experiment_MVUL/scendual3/</code>.</li></ul>
+<ul><li>Таблица экспериментальных данных: <code>Docs/Experiment_MVUL/experiment_data.csv</code>.</li></ul>
+<ul><li>Полная таблица входных данных по разделам формы («Корпус», «Формующая головка», «Шнек», «Элементы шнека», «Полимер» и др.): <code>Docs/Experiment_MVUL/input_data.md</code> и <code>input_data.html</code>.</li></ul>
+<ul><li>Исходные полноэкранные снимки: <code>Assets/Screenshots/</code> (файлы <code>ecp_single_*</code>, <code>ecp_dual3_*</code>).</li></ul>
+<p>Скриншоты сделаны в Play Mode приложения (интерфейс инструктора) после выбора соответствующего сценария и выполнения пересчёта при изменённых входных данных.</p>
+</body>
+</html>

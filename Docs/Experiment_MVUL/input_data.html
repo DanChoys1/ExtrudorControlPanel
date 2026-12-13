@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Входные данные сценариев Scen1 и ScenDual3</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; line-height: 1.55; max-width: 1180px;
+         margin: 24px auto; padding: 0 28px; color: #1d1d1d; background: #fff; }
+  h1 { font-size: 28px; border-bottom: 3px solid #3b6ea5; padding-bottom: 8px; }
+  h2 { font-size: 22px; margin-top: 34px; border-bottom: 1px solid #c9d6e5; padding-bottom: 4px; }
+  h3 { font-size: 18px; margin-top: 24px; }
+  p { margin: 10px 0; }
+  code { background: #eef2f7; padding: 1px 5px; border-radius: 3px; font-size: 0.95em; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+  th, td { border: 1px solid #b9c6d4; padding: 5px 8px; text-align: right; }
+  th { background: #e8eef6; }
+  td:first-child, th:first-child { text-align: left; }
+  .table-wrap { overflow-x: auto; }
+  figure { margin: 18px 0; text-align: center; }
+  figure img { max-width: 100%; border: 1px solid #c9d6e5; border-radius: 4px; }
+  figcaption { font-size: 13px; color: #444; margin-top: 6px; }
+  blockquote { margin: 12px 0; padding: 10px 16px; background: #f5f8fc;
+                border-left: 4px solid #3b6ea5; }
+  hr { border: 0; border-top: 1px solid #c9d6e5; margin: 28px 0; }
+  ul, ol { margin: 8px 0 8px 24px; }
+  @media print { body { max-width: none; margin: 0; } figure { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<h1>Входные данные сценариев Scen1 и ScenDual3</h1>
+<p>Значения соответствуют выбранным в сценариях объектам:</p>
+<ul><li><strong>Scen1</strong> — <code>Extruder1</code> (одношнековый), <code>Screw1</code>, <code>Barrel1</code>, <code>Die1</code>, <code>Film1</code>, <code>Polymer1</code>;</li></ul>
+<ul><li><strong>ScenDual3</strong> — <code>ExtruderDual2</code> (двухшнековый), <code>ScrewDual1</code> + <code>ScrewDual_a2</code>, <code>BarrelDual1</code>, <code>DieDual2</code>, <code>FilmDual1</code>, <code>PolymerDual1</code>.</li></ul>
+<p>Обозначения и описания взяты из формы приложения (заголовки разделов «Корпус», «Формующая головка», «Шнек», «Полимер» и т.д.). В ходе вычислительного эксперимента из этих данных изменялись только частота вращения шнека <code>N</code> и температуры зон корпуса <code>Tb1</code>, <code>Tb2</code>; значения по шагам эксперимента приведены в <code>report.md</code> (таблицы 1.2 и 2.2).</p>
+<p>Обозначения в таблицах:</p>
+<ul><li><code>—</code> — параметр в данной модели не используется;</li></ul>
+<ul><li><code>*</code> — поле скрыто в одношнековой форме при <code>Variant = 2</code>, но значение присутствует в данных сценария;</li></ul>
+<ul><li>числовые коды выпадающих списков: <code>CrossSect</code>: 1 — круглый, 2 — кольцевой; <code>Type</code>/<code>Flights</code>: 1 — с нарезкой, 2 — гладкий (без нарезки); <code>R_or_L</code>: 1 — правосторонняя, 0 — не задано/гладкая секция; <code>Monolit</code>: 1 — монолитный, 0 — рыхлый.</li></ul>
+<hr>
+<h2>1. Сценарий, экструдер, плёнка</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Раздел</th><th>Обозначение</th><th>Описание в UI</th><th>Scen1</th><th>ScenDual3</th></tr></thead>
+<tbody>
+<tr><td>Сценарий</td><td>Name</td><td>Наименование сценария</td><td>Scen1</td><td>ScenDual3</td></tr>
+<tr><td>Сценарий</td><td>Time</td><td>Время обучения, мин</td><td>30</td><td>30</td></tr>
+<tr><td>Сценарий</td><td>G0</td><td>Заданная производительность экструдера, кг/ч</td><td>40</td><td>50</td></tr>
+<tr><td>Экструдер</td><td>Brand</td><td>Марка экструдера</td><td>Extruder1</td><td>ExtruderDual2</td></tr>
+<tr><td>Экструдер</td><td>Model</td><td>Модель экструдера</td><td>Одношнековая</td><td>Двухшнековая</td></tr>
+<tr><td>Экструдер</td><td>ExtruderType</td><td>Тип экструдера (БД)</td><td>Одношнековый</td><td>Двухшнековый</td></tr>
+<tr><td>Плёнка</td><td>Designation</td><td>Наименование плёнки</td><td>Film1</td><td>FilmDual1</td></tr>
+<tr><td>Плёнка</td><td>Polymer</td><td>Полимер</td><td>Polymer1</td><td>PolymerDual1</td></tr>
+<tr><td>Плёнка</td><td>Id_max (MVUL_max)</td><td>Максимальный индекс термодеструкции экструдата, %</td><td>100</td><td>100</td></tr>
+<tr><td>Плёнка</td><td>Fs_max</td><td>Максимальная доля твёрдой фазы в экструдате</td><td>4</td><td>0,1</td></tr>
+<tr><td>Плёнка</td><td>Is0 (SSDS0)</td><td>Суммарная среднемассовая деформация сдвига (SSDS)</td><td>2000</td><td>0</td></tr>
+<tr><td>Плёнка</td><td>MaxDelE</td><td>Максимальное цветовое отклонение (БД, для цветовых расчётов)</td><td>10</td><td>10</td></tr>
+</tbody></table></div>
+<hr>
+<h2>2. Корпус и тепловые зоны</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Раздел</th><th>Обозначение</th><th>Описание в UI</th><th>Scen1</th><th>ScenDual3</th></tr></thead>
+<tbody>
+<tr><td>Корпус</td><td>Name</td><td>Наименование корпуса</td><td>Barrel1</td><td>BarrelDual1</td></tr>
+<tr><td>Корпус</td><td>Lam_bar (Lam_k)</td><td>Теплопроводность материала корпуса, Вт/(м·°C)</td><td>12,7</td><td>45,4</td></tr>
+<tr><td>Зона 1</td><td>Name</td><td>Наименование зоны</td><td>Element1</td><td>CylinderDual1</td></tr>
+<tr><td>Зона 1</td><td>Var_T</td><td>Способ задания температуры</td><td>1</td><td>—</td></tr>
+<tr><td>Зона 1</td><td>L (L_sec)</td><td>Длина, мм</td><td>450</td><td>600</td></tr>
+<tr><td>Зона 1</td><td>Delta (Del_k_)</td><td>Толщина теплопередающей стенки, мм</td><td>10</td><td>15</td></tr>
+<tr><td>Зона 1</td><td>Tb / T (T_W_k_)</td><td>Температура зоны/корпуса, °C</td><td>190</td><td>90</td></tr>
+<tr><td>Зона 1</td><td>Al (Al_W_k_)</td><td>Коэффициент теплоотдачи к теплоносителю, Вт/(м²·°C)</td><td>0</td><td>350</td></tr>
+<tr><td>Зона 1</td><td>a (a_W_k_)</td><td>Температуропроводность, м²/с·10⁸</td><td>0</td><td>1,4E-07</td></tr>
+<tr><td>Зона 1</td><td>Lam (Lam_W_k_)</td><td>Теплопроводность теплоносителя, Вт/(м·°C)</td><td>0</td><td>0,6</td></tr>
+<tr><td>Зона 1</td><td>Q (Q_W_k_)</td><td>Расход потока теплоносителя, дм³/мин</td><td>0</td><td>2</td></tr>
+<tr><td>Зона 2</td><td>Name</td><td>Наименование зоны</td><td>Elem2</td><td>CylinderDual2</td></tr>
+<tr><td>Зона 2</td><td>Var_T</td><td>Способ задания температуры</td><td>1</td><td>—</td></tr>
+<tr><td>Зона 2</td><td>L (L_sec)</td><td>Длина, мм</td><td>480</td><td>430</td></tr>
+<tr><td>Зона 2</td><td>Delta (Del_k_)</td><td>Толщина теплопередающей стенки, мм</td><td>10</td><td>15</td></tr>
+<tr><td>Зона 2</td><td>Tb / T (T_W_k_)</td><td>Температура зоны/корпуса, °C</td><td>150</td><td>90</td></tr>
+<tr><td>Зона 2</td><td>Al (Al_W_k_)</td><td>Коэффициент теплоотдачи к теплоносителю, Вт/(м²·°C)</td><td>0</td><td>350</td></tr>
+<tr><td>Зона 2</td><td>a (a_W_k_)</td><td>Температуропроводность, м²/с·10⁸</td><td>0</td><td>1,4E-07</td></tr>
+<tr><td>Зона 2</td><td>Lam (Lam_W_k_)</td><td>Теплопроводность теплоносителя, Вт/(м·°C)</td><td>0</td><td>0,6</td></tr>
+<tr><td>Зона 2</td><td>Q (Q_W_k_)</td><td>Расход потока теплоносителя, дм³/мин</td><td>0</td><td>2</td></tr>
+</tbody></table></div>
+<p>У одношнекового варианта температуры зон задаются непосредственно (<code>Var_T = 1</code>), поэтому параметры теплоносителя <code>Al</code>, <code>a</code>, <code>Lam</code>, <code>Q</code> равны нулю. У двухшнекового варианта эти параметры заданы, а <code>Var_T</code> в форме отсутствует.</p>
+<hr>
+<h2>3. Формующая головка</h2>
+<h3>3.1. Scen1 — Die1 (4 участка)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Параметр</th><th>Описание в UI</th><th>Участок 1 (DieElem1)</th><th>Участок 2 (DieElem2)</th><th>Участок 3 (DieElem3)</th><th>Участок 4 (DieElem4)</th></tr></thead>
+<tbody>
+<tr><td>CrossSect (PRIZNAK)</td><td>Вид канала на участке (1 — круглый, 2 — кольцевой)</td><td>1</td><td>1</td><td>2</td><td>2</td></tr>
+<tr><td>D_start (D_st)</td><td>Наружный диаметр на входе, мм</td><td>60</td><td>10</td><td>12</td><td>20</td></tr>
+<tr><td>D_final (D_fin)</td><td>Наружный диаметр на выходе, мм</td><td>10</td><td>10</td><td>20</td><td>20</td></tr>
+<tr><td>L (L_sect)</td><td>Длина, мм</td><td>80</td><td>10</td><td>50</td><td>20</td></tr>
+<tr><td>T_st</td><td>Температура наружной стенки, °C</td><td>120</td><td>120</td><td>120</td><td>120</td></tr>
+<tr><td>k_integer (n_cykle)</td><td>Количество шагов расчёта в пределах участка</td><td>40</td><td>10</td><td>50</td><td>20</td></tr>
+<tr><td>D_VH_st (D_B_st)</td><td>Внутренний диаметр на входе, мм</td><td>0</td><td>89</td><td>4</td><td>14</td></tr>
+<tr><td>D_VH_fn (D_B_fin)</td><td>Внутренний диаметр на выходе, мм</td><td>0</td><td>4</td><td>14</td><td>14</td></tr>
+</tbody></table></div>
+<h3>3.2. ScenDual3 — DieDual2 (2 участка)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Параметр</th><th>Описание в UI</th><th>Участок 1 (DieElemDual2_1)</th><th>Участок 2 (DieElemDual2_2)</th></tr></thead>
+<tbody>
+<tr><td>k_integer (n_cykle)</td><td>Число циклов интегрирования в пределах секции</td><td>150</td><td>25</td></tr>
+<tr><td>L (L_sect)</td><td>Длина участка, мм</td><td>300</td><td>50</td></tr>
+<tr><td>W_start (W_st)</td><td>Ширина канала в начале секции, мм</td><td>80</td><td>100</td></tr>
+<tr><td>W_final (W_fin)</td><td>Ширина канала в конце секции, мм</td><td>100</td><td>100</td></tr>
+<tr><td>H_start (H_st)</td><td>Высота канала в начале секции, мм</td><td>80</td><td>8</td></tr>
+<tr><td>H_final (H_fin)</td><td>Высота канала в конце секции, мм</td><td>8</td><td>8</td></tr>
+<tr><td>T_up</td><td>Температура верхней стенки канала, °C</td><td>90</td><td>90</td></tr>
+<tr><td>T_dn</td><td>Температура нижней стенки канала, °C</td><td>90</td><td>90</td></tr>
+</tbody></table></div>
+<hr>
+<h2>4. Шнек — данные (раздел «Шнек»)</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Обозначение</th><th>Описание в UI</th><th>Scen1 — Screw1</th><th>ScenDual3 — шнек 1 (ScrewDual1)</th><th>ScenDual3 — шнек 2 (ScrewDual_a2)</th></tr></thead>
+<tbody>
+<tr><td>N (N_)</td><td>Частота вращения, об/мин</td><td>10</td><td>10</td><td>10 (общее)</td></tr>
+<tr><td>Lam_scr (Lam_s)</td><td>Теплопроводность материала шнека, Вт/(м·°C)</td><td>12,7</td><td>45,4</td><td>45,4 (общее)</td></tr>
+<tr><td>Variant (Var_Tscr)</td><td>Способ задания температуры</td><td>2</td><td>—</td><td>—</td></tr>
+<tr><td>T_screw (T_scr)</td><td>Температура шнека, °C</td><td>90*</td><td>0</td><td>0 (общее)</td></tr>
+<tr><td>Delta_s (Del_s)</td><td>Толщина теплопередающей стенки шнека, мм</td><td>10*</td><td>10</td><td>10</td></tr>
+<tr><td>Al_med (Al_W_s)</td><td>Коэффициент теплоотдачи теплоносителя, Вт/(м²·°C)</td><td>1*</td><td>0,1</td><td>0,1</td></tr>
+<tr><td>T_med (T_W_s)</td><td>Температура теплоносителя в полости шнека, °C</td><td>120*</td><td>90</td><td>90</td></tr>
+<tr><td>a_med (a_W)</td><td>Температуропроводность теплоносителя, м²/с·10⁸</td><td>2E-05*</td><td>2E-05</td><td>2E-05</td></tr>
+<tr><td>Lam_med (Lam_W)</td><td>Теплопроводность теплоносителя, Вт/(м·°C)</td><td>0,026*</td><td>0,026</td><td>0,026</td></tr>
+<tr><td>Q_med (Q_W_s)</td><td>Объёмный расход теплоносителя, дм³/мин</td><td>2*</td><td>2</td><td>2</td></tr>
+<tr><td>n_Integr</td><td>Число шагов/циклов интегрирования вдоль шнека</td><td>200</td><td>250</td><td>250 (общее)</td></tr>
+</tbody></table></div>
+<p><code>*</code> — в одношнековой форме при <code>Variant = 2</code> поля <code>T_screw</code>, <code>Delta_s</code>, <code>Al_med</code>, <code>T_med</code>, <code>a_med</code>, <code>Lam_med</code>, <code>Q_med</code> скрыты, но значения присутствуют в данных сценария.</p>
+<p>Для двухшнекового варианта общие параметры шнеков (<code>N</code>, <code>Lam_scr</code>, <code>T_screw</code>, <code>n_Integr</code>) задаются в блоке «Шнек 1», а в блоке «Шнек 2» отображаются только параметры теплоносителя (<code>Delta_s</code>, <code>Al_med</code>, <code>T_med</code>, <code>a_med</code>, <code>Lam_med</code>, <code>Q_med</code>), в БД они хранятся с суффиксом <code>_a</code>.</p>
+<hr>
+<h2>5. Элементы шнека</h2>
+<h3>5.1. Scen1 — Screw1 (3 элемента)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Параметр</th><th>Описание в UI</th><th>Элемент 1 (ScrewElem1)</th><th>Элемент 2 (ScrewElem2)</th><th>Элемент 3 (ScrewElem3)</th></tr></thead>
+<tbody>
+<tr><td>Type (S_Type / Flights)</td><td>Наличие нарезки (1 — с нарезкой, 2 — гладкий)</td><td>1</td><td>1</td><td>2</td></tr>
+<tr><td>D_start (D_st)</td><td>Внутренний диаметр корпуса в начале элемента, мм</td><td>90</td><td>90</td><td>90</td></tr>
+<tr><td>D_final (D_fin)</td><td>Внутренний диаметр корпуса в конце элемента, мм</td><td>90</td><td>90</td><td>90</td></tr>
+<tr><td>L (L_sect)</td><td>Длина, мм</td><td>450</td><td>350</td><td>100</td></tr>
+<tr><td>H_start (H_st)</td><td>Глубина канала на входе, мм</td><td>12</td><td>5</td><td>6</td></tr>
+<tr><td>H_final (H_fin)</td><td>Глубина канала на выходе, мм</td><td>5</td><td>5</td><td>6</td></tr>
+<tr><td>R_or_L</td><td>Тип нарезки</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>i (n_Line)</td><td>Число заходов нарезки</td><td>1</td><td>1</td><td>0</td></tr>
+<tr><td>Step (step_)</td><td>Шаг нарезки, мм</td><td>90</td><td>90</td><td>0</td></tr>
+<tr><td>e_start (e_st)</td><td>Толщина витков нарезки в начале, мм</td><td>15</td><td>15</td><td>0</td></tr>
+<tr><td>e_final (e_fin)</td><td>Толщина витков нарезки в конце, мм</td><td>15</td><td>15</td><td>0</td></tr>
+<tr><td>delta</td><td>Радиальный зазор между корпусом и нарезкой, мм</td><td>0,05</td><td>0,1</td><td>0</td></tr>
+<tr><td>Angle (d_Fi)</td><td>Угол поворота</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>W_cut (W_a)</td><td>Общая ширина осевых прорезей в нарезке, мм</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>k_integer (n_cykle)</td><td>Количество шагов расчёта по длине элемента</td><td>0</td><td>4</td><td>20</td></tr>
+</tbody></table></div>
+<h3>5.2. ScenDual3 — шнек 1 (ScrewDual1, 3 элемента)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Параметр</th><th>Описание в UI</th><th>Элемент 1 (ScrewElemDual1_1)</th><th>Элемент 2 (ScrewElemDual1_2)</th><th>Элемент 3 (ScrewElemDual1_3)</th></tr></thead>
+<tbody>
+<tr><td>Type (S_Type)</td><td>Тип секции</td><td>1</td><td>1</td><td>2</td></tr>
+<tr><td>Monolit</td><td>Признак монолитности (1) или рыхлости (0)</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>i (n_Line)</td><td>Число заходов нарезки</td><td>1</td><td>1</td><td>0</td></tr>
+<tr><td>D_start (D_st)</td><td>Внутренний диаметр корпуса в начале секции, мм</td><td>90</td><td>90</td><td>90</td></tr>
+<tr><td>D_final (D_fin)</td><td>Внутренний диаметр корпуса в конце секции, мм</td><td>90</td><td>90</td><td>60</td></tr>
+<tr><td>L (L_sect)</td><td>Длина секции, мм</td><td>700</td><td>200</td><td>100</td></tr>
+<tr><td>Step (step_)</td><td>Шаг нарезки, мм</td><td>90</td><td>80</td><td>0</td></tr>
+<tr><td>H_start (H_st)</td><td>Глубина канала в начале секции, мм</td><td>12</td><td>10</td><td>10</td></tr>
+<tr><td>H_final (H_fin)</td><td>Глубина канала в конце секции, мм</td><td>10</td><td>10</td><td>8</td></tr>
+<tr><td>e_start (e_st)</td><td>Толщина гребня нарезки в начале секции, мм</td><td>15</td><td>15</td><td>0</td></tr>
+<tr><td>e_final (e_fin)</td><td>Толщина гребня нарезки в конце секции, мм</td><td>15</td><td>15</td><td>0</td></tr>
+<tr><td>delta</td><td>Радиальный зазор, мм</td><td>0,1</td><td>0,01</td><td>0</td></tr>
+<tr><td>W_cut (W_a)</td><td>Ширина прорези в нарезке, мм</td><td>3</td><td>0</td><td>0</td></tr>
+</tbody></table></div>
+<h3>5.3. ScenDual3 — шнек 2 (ScrewDual_a2, 3 элемента)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Параметр</th><th>Описание в UI</th><th>Элемент 1 (ScrewElemDual_a2_1)</th><th>Элемент 2 (ScrewElemDual_a2_2)</th><th>Элемент 3 (ScrewElemDual_a2_3)</th></tr></thead>
+<tbody>
+<tr><td>Type (S_Type)</td><td>Тип секции</td><td>1</td><td>1</td><td>2</td></tr>
+<tr><td>Monolit</td><td>Признак монолитности (1) или рыхлости (0)</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>i (n_Line)</td><td>Число заходов нарезки</td><td>1</td><td>1</td><td>0</td></tr>
+<tr><td>D_start (D_st)</td><td>Внутренний диаметр корпуса в начале секции, мм</td><td>90</td><td>90</td><td>90</td></tr>
+<tr><td>D_final (D_fin)</td><td>Внутренний диаметр корпуса в конце секции, мм</td><td>90</td><td>90</td><td>60</td></tr>
+<tr><td>L (L_sect)</td><td>Длина секции, мм</td><td>700</td><td>200</td><td>100</td></tr>
+<tr><td>Step (step_)</td><td>Шаг нарезки, мм</td><td>90</td><td>80</td><td>0</td></tr>
+<tr><td>H_start (H_st)</td><td>Глубина канала в начале секции, мм</td><td>16</td><td>10</td><td>10</td></tr>
+<tr><td>H_final (H_fin)</td><td>Глубина канала в конце секции, мм</td><td>10</td><td>10</td><td>8</td></tr>
+<tr><td>e_start (e_st)</td><td>Толщина гребня нарезки в начале секции, мм</td><td>12</td><td>12</td><td>0</td></tr>
+<tr><td>e_final (e_fin)</td><td>Толщина гребня нарезки в конце секции, мм</td><td>12</td><td>12</td><td>0</td></tr>
+<tr><td>delta</td><td>Радиальный зазор, мм</td><td>0,1</td><td>0,01</td><td>0</td></tr>
+<tr><td>W_cut (W_a)</td><td>Ширина прорези в нарезке, мм</td><td>3</td><td>0</td><td>0</td></tr>
+</tbody></table></div>
+<hr>
+<h2>6. Полимер</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Обозначение</th><th>Описание в UI</th><th>Scen1 — Polymer1</th><th>ScenDual3 — PolymerDual1</th></tr></thead>
+<tbody>
+<tr><td>T0</td><td>Температура приведения, °C</td><td>135</td><td>90</td></tr>
+<tr><td>Mu0</td><td>Коэффициент консистенции при T = T0, кПа·сⁿ</td><td>10</td><td>90</td></tr>
+<tr><td>B</td><td>Степень влияния температуры на вязкость расплава, °C⁻¹</td><td>0,01</td><td>0,02</td></tr>
+<tr><td>n</td><td>Индекс течения</td><td>0,505</td><td>0,15</td></tr>
+<tr><td>Ro</td><td>Плотность расплава полимера, кг/м³</td><td>980</td><td>1250</td></tr>
+<tr><td>Ro_gr</td><td>Плотность гранулированного полимера, кг/м³</td><td>650</td><td>—</td></tr>
+<tr><td>T_melt</td><td>Температура плавления, °C</td><td>110</td><td>—</td></tr>
+<tr><td>K_melt</td><td>Удельная теплота плавления, Дж/м³</td><td>0</td><td>—</td></tr>
+<tr><td>a</td><td>Температуропроводность, м²/с·10⁸</td><td>8</td><td>1,8E-07</td></tr>
+<tr><td>Lambda</td><td>Теплопроводность, Вт/(м·°C)</td><td>0,16</td><td>0,24</td></tr>
+<tr><td>T_start</td><td>Температура полимера на входе в экструдер, °C</td><td>50</td><td>60</td></tr>
+<tr><td>Alpha_b</td><td>Коэффициент теплоотдачи к корпусу, Вт/(м²·°C)</td><td>100</td><td>100</td></tr>
+<tr><td>Alpha_s</td><td>Коэффициент теплоотдачи к шнеку, Вт/(м²·°C)</td><td>100</td><td>100</td></tr>
+<tr><td>T_ini</td><td>Температура начала вулканизации, °C</td><td>30</td><td>30</td></tr>
+<tr><td>T_eqv</td><td>Температура эквивалентного режима вулканизации, °C</td><td>151</td><td>151</td></tr>
+<tr><td>t_in_eq</td><td>Индукционное эквивалентное время вулканизации, с</td><td>40</td><td>40</td></tr>
+<tr><td>t_op_eq</td><td>Оптимальное эквивалентное время вулканизации, с</td><td>540</td><td>540</td></tr>
+</tbody></table></div>
+<p>Примечание: значение <code>a</code> приведено так, как оно задано в форме. Для <code>Polymer1</code> используется масштаб <code>·10⁻⁸ м²/с</code> (значение 8), для <code>PolymerDual1</code> — значение в <code>м²/с</code> (1,8E-07).</p>
+<hr>
+<h2>7. Дополнительные численные параметры</h2>
+<h3>7.1. DOP_DATA / DOP_DATADual</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Раздел</th><th>Обозначение</th><th>Описание в UI</th><th>Scen1</th><th>ScenDual3</th></tr></thead>
+<tbody>
+<tr><td>DOP</td><td>Qmin/Qd (Alfa_min)</td><td>Минимальный относительный расход полимера</td><td>0,5</td><td>—</td></tr>
+<tr><td>DOP</td><td>Qmax/Qd (Alfa_max)</td><td>Максимальный относительный расход полимера</td><td>0,95</td><td>—</td></tr>
+<tr><td>DOP</td><td>nStep (n_Alfa)</td><td>Количество шагов по относительному расходу</td><td>10</td><td>—</td></tr>
+<tr><td>DOP dual</td><td>Qmin/Qb (Alfa_min)</td><td>Минимальный относительный расход материала</td><td>—</td><td>0,65</td></tr>
+<tr><td>DOP dual</td><td>Qmax/Qb (Alfa_max)</td><td>Максимальный относительный расход материала</td><td>—</td><td>0,85</td></tr>
+<tr><td>DOP dual</td><td>nStep (n_Alfa)</td><td>Число шагов по относительному расходу</td><td>—</td><td>2</td></tr>
+<tr><td>DOP dual</td><td>k_V_air</td><td>Объёмная доля пустот (рыхлость)</td><td>—</td><td>0</td></tr>
+</tbody></table></div>
+<h3>7.2. FluxData / FluxDataDual</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Раздел</th><th>Обозначение</th><th>Описание в UI</th><th>Scen1</th><th>ScenDual3</th></tr></thead>
+<tbody>
+<tr><td>FluxData</td><td>N_Alpha (N)</td><td>Число сопряжённых материальных слоёв потока</td><td>14</td><td>20</td></tr>
+<tr><td>FluxData</td><td>N_r/R (iR)</td><td>Число шагов по r/R в интервале 0 ≤ r/R ≤ 1</td><td>28</td><td>30</td></tr>
+<tr><td>FluxData</td><td>k1_Alph (AH)</td><td>Коэффициент неравномерности шага по α от 0 до 0,5</td><td>1,04</td><td>—</td></tr>
+<tr><td>FluxData</td><td>k2_Alph (AB)</td><td>Коэффициент неравномерности шага по α от 0,5 до 1</td><td>1,02</td><td>—</td></tr>
+<tr><td>FluxData</td><td>k1_r/R (kH)</td><td>Коэффициент неравномерности шага по r/R от 0 до 0,5</td><td>1,02</td><td>—</td></tr>
+<tr><td>FluxData</td><td>k2_r/R (kB)</td><td>Коэффициент неравномерности шага по r/R от 0,5 до 1</td><td>1,01</td><td>—</td></tr>
+<tr><td>FluxDataDual</td><td>k_Alph (k_Al)</td><td>Коэффициент неравномерности шага по α от 0 до 1</td><td>—</td><td>1,2</td></tr>
+<tr><td>FluxDataDual</td><td>k_r/R (k_R)</td><td>Коэффициент неравномерности шага по r/R от 0 до 1</td><td>—</td><td>1,1</td></tr>
+</tbody></table></div>
+<hr>
+<h2>8. Что изменялось в эксперименте</h2>
+<p>Конфигурация из разделов 1–7 — это исходные данные сценариев. В вычислительном эксперименте (см. <code>report.md</code>) варьировались только:</p>
+<ul><li>частота вращения шнека <code>N</code> (об/мин);</li></ul>
+<ul><li>температуры зон корпуса <code>Tb1</code>, <code>Tb2</code> (°C).</li></ul>
+<p>Остальные входные данные (геометрия шнека, корпуса, головки, свойства полимера) не изменялись. Значения <code>N</code>, <code>Tb1</code>, <code>Tb2</code> и соответствующие им <code>G</code>, <code>MVUL</code>, <code>Fs</code>, <code>SSDS</code> по шагам зафиксированы в журнале приложения и в таблицах 1.2 / 2.2 отчёта.</p>
+</body>
+</html>

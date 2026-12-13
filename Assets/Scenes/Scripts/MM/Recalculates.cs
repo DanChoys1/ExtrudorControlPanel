@@ -560,7 +560,8 @@ public class Recalculates : MonoBehaviour
 
         /// Показатели качества процесса: id = MVUL, y = SSDS.
         ShowResText(_resText, g, id, fs, y);
-        ShowResText(_resTextInstructor, g, id, fs, y, diff >= 0 ? diff : (float?)null);
+        //ShowResText(_resTextInstructor, g, id, fs, y, diff >= 0 ? diff : (float?)null);
+        ShowResText(_resTextInstructor, g, id, fs, y,null);
 
         /// Графики P(Z), T(Z) и степень заполнения X
         if (isDual)
