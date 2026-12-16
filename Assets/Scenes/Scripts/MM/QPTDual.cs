@@ -39,9 +39,6 @@ namespace Program
 
             DataRec.Lam_kor = new double[41];
             DataRec.T_kor = new double[41];
-            Mix.Q1Q2 = new double[30, 10];
-            Mix.dQ = new double[30, 10];
-            Mix.Lambda = new double[30];
 
             // READdata
             // { Назначенте переменной для числа секций первого червяка }
@@ -52,6 +49,16 @@ namespace Program
 
             // { Назначенте отдельной переменной для числа секций корпуса }
             nCYL = DataRec.nS_korp;
+
+            // Размерность под реальное число секций и шагов по расходу,
+            // иначе при n_Alfa = 10 индекс i_Alfa выходит за пределы [*, 0..9].
+            int mixRows = Math.Max(30, Math.Max(nSect, nSect_a) + 1);
+            int mixCols = Math.Max(10, DOP.n_Alfa + 1);
+            Mix.Q1Q2 = new double[mixRows, mixCols];
+            Mix.dQ = new double[mixRows, mixCols];
+            Mix.Lambda = new double[Math.Max(30, mixRows + 1)];
+            Mix.n_Alfa = DOP.n_Alfa;
+            Mix.n_Sect = nSect;
 
             // AddedData
             DOP.k_V_air = DOP.k_V_air / 100.0; // { Перевод % в относит.единицы }
@@ -108,9 +115,8 @@ namespace Program
                 {
                     if (SCT[iSect - 1].S_Type == 1)
                     {
-                        Console.Write("Задайте соотношение объемных расходов: Q1/Q2 = ?");
-                        //Q1Q2 = double.Parse(Console.ReadLine());
-                        Q1Q2 = 0.85;
+                        Q1Q2 = SCT[iSect - 1].Q1Q2;
+                        if (Q1Q2 <= 0) Q1Q2 = 0.85;
                         Q1 = 2 * Q_M / (1 + 1 / Q1Q2);
                         Q2 = 2 * Q_M / (1 + Q1Q2);
                         Mix.Q1Q2[iSect - 1, i_Alfa] = Q1Q2;
@@ -156,9 +162,8 @@ namespace Program
                     }
                     else
                     {
-                        Console.Write("Задайте соотношение объемных расходов: Q1/Q2 = ?");
-                        //Q1Q2 = double.Parse(Console.ReadLine());
-                        Q1Q2 = 0.85;
+                        Q1Q2 = SCT[iSect - 1].Q1Q2;
+                        if (Q1Q2 <= 0) Q1Q2 = 0.85;
                         Q1 = 2 * Q_M / (1 + 1 / Q1Q2);
                         Q2 = 2 * Q_M / (1 + Q1Q2);
                         Mix.Q1Q2[iSect - 1, i_Alfa] = Q1Q2;
@@ -230,6 +235,7 @@ namespace Program
                 Volume = 0;
                 Mix.i_Sect = 1;
                 Q1Q2 = Mix.Q1Q2[1 - 1, i_Alfa];
+                if (Q1Q2 <= 0) Q1Q2 = 0.85;
                 Q1 = 2 * Q_M / (1 + 1 / Q1Q2);
                 Q2 = 2 * Q_M / (1 + Q1Q2);
                 for (iSect = 1; iSect <= nSect_a; iSect++)
@@ -272,7 +278,9 @@ namespace Program
                             if (Math.Abs(Lm - Mix.Lambda[Mix.i_Sect]) < dLm)
                             {
                                 Mix.i_Sect++;
-                                Q1Q2 = Mix.Q1Q2[Mix.i_Sect - 1, i_Alfa];
+                                int mixSect = Math.Max(0, Math.Min(Mix.i_Sect - 1, mixRows - 1));
+                                Q1Q2 = Mix.Q1Q2[mixSect, i_Alfa];
+                                if (Q1Q2 <= 0) Q1Q2 = 0.85;
                                 Q1 = 2 * Q_M / (Q1Q2 + 1) * Q1Q2;
                                 Q2 = 2 * Q_M / (1 + Q1Q2);
                             }
@@ -306,7 +314,9 @@ namespace Program
                                 Mix.i_Sect++;
                                 if (Mix.i_Sect < nSect)
                                 {
-                                    Q1Q2 = Mix.Q1Q2[Mix.i_Sect - 1, i_Alfa];
+                                    int mixSect = Math.Max(0, Math.Min(Mix.i_Sect - 1, mixRows - 1));
+                                    Q1Q2 = Mix.Q1Q2[mixSect, i_Alfa];
+                                    if (Q1Q2 <= 0) Q1Q2 = 0.85;
                                     Q1 = 2 * Q_M / (1 + 1 / Q1Q2);
                                     Q2 = 2 * Q_M / (1 + Q1Q2);
                                 }
@@ -950,7 +960,6 @@ namespace Program
             Res.T_eqv = DataRec.T_eqv;
             Res.t_in_eq = DataRec.t_in_eq;
             Res.T_ini = DataRec.T_ini;
-            Res.t_op_eq = DataRec.t_op_eq;
             for (i = 0; i <= DOP.n_Alfa; i++)
             {
                 Res.MQ[i] *= 2;
@@ -1079,9 +1088,14 @@ namespace Program
 
         double E_R_Fluent(double time_eqv)
         {
+            if (VUL.E_R_int == null || VUL.E_R_int.Length < 2) return 0;
             double E_R = VUL.E_R_int[1];
+            if (VUL.t_eq_int == null) return E_R;
 
-            for (int i = 1; i <= VUL.n_inter; i++)
+            int n = VUL.n_inter;
+            if (n > VUL.t_eq_int.Length - 1) n = VUL.t_eq_int.Length - 1;
+            if (n > VUL.E_R_int.Length - 1) n = VUL.E_R_int.Length - 1;
+            for (int i = 1; i <= n; i++)
             {
                 if (time_eqv >= VUL.t_eq_int[i])
                 {

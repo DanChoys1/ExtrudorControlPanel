@@ -5,8 +5,8 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Переключает форму между одношнековой и двухшнековой моделью по строке «Модель»
-// (вкладка «Экструдер», сразу под маркой).
+// Переключает форму между одношнековым и двухшнековым экструдером по строке
+// «Тип экструдера» (вкладка «Экструдер», сразу под маркой экструдера).
 //
 // Панели не деактивируются: скрытая панель получает высоту 0 и CanvasGroup.alpha = 0,
 // поэтому все компоненты остаются в Awake/Start и CollectData собирает значения
@@ -16,14 +16,14 @@ public class ExtruderModelSwitcher : MonoBehaviour
     [SerializeField] private TMP_Dropdown modelDropdown;
     [SerializeField] private TMP_Dropdown extruderDropdown;
 
-    // Одношнековая форма: корпус / головка / червяк, полимер и блоки «Модели».
+    // Одношнековая форма: корпус / головка / шнек, полимер и блоки «Модели».
     [SerializeField] private List<GameObject> singlePanels = new List<GameObject>();
 
     // «Натуральные» высоты одиночных панелей (пишутся сборщиком префаба),
     // чтобы восстановление не зависело от текущего состояния сцены.
     [SerializeField] private List<float> singleHeights = new List<float>();
 
-    // Двухшнековая форма: панель корпуса/червяков/головки, полимер и блоки «Модели».
+    // Двухшнековая форма: панель корпуса/шнеков/головки, полимер и блоки «Модели».
     [SerializeField] private List<GameObject> dualPanels = new List<GameObject>();
     [SerializeField] private List<float> dualHeights = new List<float>();
 
@@ -56,8 +56,8 @@ public class ExtruderModelSwitcher : MonoBehaviour
 
     private void Start()
     {
-        // Модель по умолчанию берётся из выбранной марки экструдера
-        // (Extruder -> ExtruderType -> MathModel), иначе — из строки «Модель».
+        // Тип экструдера по умолчанию берётся из выбранной марки экструдера
+        // (Extruder -> ExtruderType -> MathModel), иначе — из строки «Тип экструдера».
         int index = Mathf.Clamp(modelDropdown != null ? modelDropdown.value : 0, 0, 1);
 
         if (extruderDropdown != null && extruderDropdown.options.Count > 0)
@@ -103,11 +103,12 @@ public class ExtruderModelSwitcher : MonoBehaviour
 
             var rt = panel.GetComponent<RectTransform>();
             var csf = panel.GetComponent<ContentSizeFitter>();
-            fitterEnabled[panel] = csf != null && csf.enabled;
+            // Если у панели есть ContentSizeFitter, при показе её нужно включать,
+            // даже если в сохранённом (скрытом) состоянии он был выключен.
+            fitterEnabled[panel] = csf != null;
 
             float current = rt != null ? rt.sizeDelta.y : 0f;
             float natural = (i < naturalHeights.Count && naturalHeights[i] > 1f) ? naturalHeights[i] : current;
-            if (natural <= 1f) natural = current;
             heights[panel] = natural;
 
             var cg = panel.GetComponent<CanvasGroup>();
@@ -194,15 +195,37 @@ public class ExtruderModelSwitcher : MonoBehaviour
 
         if (visible)
         {
+            float height = 0f;
+            bool hasHeight = heights.TryGetValue(panel, out height) && height > 1f;
+
             if (csf != null)
             {
-                bool wasEnabled;
-                csf.enabled = fitterEnabled.TryGetValue(panel, out wasEnabled) ? wasEnabled : true;
+                bool fitterWasEnabled;
+                bool shouldEnable = !fitterEnabled.TryGetValue(panel, out fitterWasEnabled) || fitterWasEnabled || !hasHeight;
+                csf.enabled = shouldEnable;
             }
 
-            if (rt != null && heights.TryGetValue(panel, out float height) && height > 0f)
+            if (rt != null)
             {
-                rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+                if (hasHeight)
+                {
+                    rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+                }
+                else
+                {
+                    // Сохранённой высоты нет (0/1) — не оставляем панель нулевой:
+                    // включаем ContentSizeFitter и пересчитываем layout.
+                    if (csf != null) csf.enabled = true;
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
+                    float rebuilt = Mathf.Max(rt.rect.height, LayoutUtility.GetPreferredHeight(rt));
+                    if (rebuilt > 1f)
+                        rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, rebuilt);
+                }
+            }
+
+            if (rt != null && csf != null)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
             }
 
             cg.alpha = 1f;
@@ -237,6 +260,18 @@ public class ExtruderModelSwitcher : MonoBehaviour
         for (int i = 0; i < singlePanels.Count; i++)
         {
             RebuildParent(singlePanels[i]);
+        }
+
+        // После переключения single <-> dual пересчитываем все LayoutGroup
+        // вверх по иерархии, чтобы высота формы учитывала новую видимую панель.
+        foreach (var panel in dualPanels)
+        {
+            if (panel == null) continue;
+            foreach (var group in panel.GetComponentsInParent<LayoutGroup>(true))
+            {
+                if (group != null)
+                    LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)group.transform);
+            }
         }
     }
 

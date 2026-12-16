@@ -1,14 +1,15 @@
--- Vulcanization parameters for the single-screw model.
+-- Thermodegradation parameters for the single-screw model.
 -- Idempotent: safe to run multiple times.
 -- Adds parameter definitions (shared with the dual model) and fills
 -- default values for polymers that do not have them yet.
+-- t_op_eq removed (see Database/Remove_t_op_eq.sql).
 
 BEGIN;
 
--- 1) Ensure parameter definitions exist (ids 15..18 in the current DB).
+-- 1) Ensure parameter definitions exist (T_ini, T_eqv, t_in_eq).
 INSERT INTO public."PolymerParametr" (id_unit, designation, name)
 SELECT (SELECT MIN(id) FROM public."Unit"), v.d, 'E'
-FROM (VALUES ('T_ini'), ('T_eqv'), ('t_in_eq'), ('t_op_eq')) AS v(d)
+FROM (VALUES ('T_ini'), ('T_eqv'), ('t_in_eq')) AS v(d)
 WHERE NOT EXISTS (
     SELECT 1 FROM public."PolymerParametr" p WHERE p.designation = v.d
 );
@@ -20,8 +21,7 @@ FROM public."Polymer" pol
 CROSS JOIN (VALUES
         ('T_ini',   30.0),
         ('T_eqv',  151.0),
-        ('t_in_eq', 40.0),
-        ('t_op_eq',540.0)
+        ('t_in_eq', 40.0)
     ) AS d(des, defval)
 JOIN public."PolymerParametr" p ON p.designation = d.des
 WHERE NOT EXISTS (

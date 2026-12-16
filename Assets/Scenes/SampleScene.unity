@@ -8876,7 +8876,9 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 713149298222964819, guid: 4bcd869db9833df4b8a311de187ac97a, type: 3}
       propertyPath: graphName
-      value: "\u0416\u0451\u043B\u0442\u043E-\u0441\u0438\u043D\u044F\u044F \u043E\u0441\u044C"
+      value: "\u041A\u043E\u043E\u0440\u0434\u0438\u043D\u0430\u0442\u0430 \u043F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u044F
+        \u0446\u0432\u0435\u0442\u0430 \u0432 \u0434\u0438\u0430\u043F\u0430\u0437\u043E\u043D\u0435
+        \u043E\u0442 \u0441\u0438\u043D\u0435\u0433\u043E \u0434\u043E \u0436\u0435\u043B\u0442\u043E\u0433\u043E"
       objectReference: {fileID: 0}
     - target: {fileID: 719482598369325695, guid: 4bcd869db9833df4b8a311de187ac97a, type: 3}
       propertyPath: m_Name
@@ -26103,7 +26105,11 @@ MonoBehaviour:
   _tempDopLabel22: {fileID: 1410527742}
   _measTemp2: {fileID: 1952927298}
   _scenarioLabel: {fileID: 2010217422}
+  _scenarioHeaderLabel: {fileID: 1791359024}
+  _scenarioTargetsLabel: {fileID: 899562932}
   _resText: {fileID: 1157425359}
+  _resLabel: {fileID: 1443543899}
+  _resTargetsLabel: {fileID: 1311888977}
   _GTrendGraph: {fileID: 1893229522}
   _IdTrendGraph: {fileID: 1855239130}
   _FsTrendGraph: {fileID: 1776621491}
@@ -26115,6 +26121,8 @@ MonoBehaviour:
   _XPTTabel: {fileID: 135127312}
   _logTabel: {fileID: 1393834605}
   _resTextInstructor: {fileID: 1861038880}
+  _resLabelInstructor: {fileID: 1898201561}
+  _instructorTargetsLabel: {fileID: 1898201560}
   _GTrendGraphInstructor: {fileID: 398286277}
   _IdTrendGraphInstructor: {fileID: 1933591520}
   _FsTrendGraphInstructor: {fileID: 261259962}
@@ -26939,8 +26947,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 713149298222964819, guid: 4bcd869db9833df4b8a311de187ac97a, type: 3}
       propertyPath: graphName
-      value: "\u041A\u0440\u0430\u0441\u043D\u043E-\u0437\u0435\u043B\u0451\u043D\u0430\u044F
-        \u043E\u0441\u044C"
+      value: "\u041A\u043E\u043E\u0440\u0434\u0438\u043D\u0430\u0442\u0430 \u043F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u044F
+        \u0446\u0432\u0435\u0442\u0430 \u0432 \u0434\u0438\u0430\u043F\u0430\u0437\u043E\u043D\u0435
+        \u043E\u0442 \u0437\u0435\u043B\u0435\u043D\u043E\u0433\u043E \u0434\u043E
+        \u043A\u0440\u0430\u0441\u043D\u043E\u0433\u043E"
       objectReference: {fileID: 0}
     - target: {fileID: 719482598369325695, guid: 4bcd869db9833df4b8a311de187ac97a, type: 3}
       propertyPath: m_Name
@@ -28274,13 +28284,12 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 713149298222964819, guid: 4bcd869db9833df4b8a311de187ac97a, type: 3}
       propertyPath: yName
-      value: SSDS
+      value: Dmix
       objectReference: {fileID: 0}
     - target: {fileID: 713149298222964819, guid: 4bcd869db9833df4b8a311de187ac97a, type: 3}
       propertyPath: graphName
-      value: "\u0421\u0443\u043C\u043C\u0430\u0440\u043D\u0430\u044F \u0441\u0440\u0435\u0434\u043D\u0435\u043C\u0430\u0441\u0441\u043E\u0432\u0430\u044F
-        \u0434\u0435\u0444\u043E\u0440\u043C\u0430\u0446\u0438\u044F \u0441\u0434\u0432\u0438\u0433\u0430
-        (SSDS)"
+      value: "\u0421\u0440\u0435\u0434\u043D\u044F\u044F \u0441\u0442\u0435\u043F\u0435\u043D\u044C
+        \u0441\u043C\u0435\u0448\u0435\u043D\u0438\u044F \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0430"
       objectReference: {fileID: 0}
     - target: {fileID: 713149298222964819, guid: 4bcd869db9833df4b8a311de187ac97a, type: 3}
       propertyPath: _numberPrecisionY
@@ -30801,14 +30810,13 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: "- \u041F\u0440\u043E\u0438\u0437\u0432\u043E\u0434\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u044C
-    \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0435\u0440\u0430\n- \u041C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u0430\u044F
-    \u0441\u0442\u0435\u043F\u0435\u043D\u044C \u043F\u043E\u0434\u0432\u0443\u043B\u043A\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438
-    \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0430 (MVUL)\n- \u041C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u0430\u044F
+    \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0435\u0440\u0430\n- \u041C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u044B\u0439
+    \u0438\u043D\u0434\u0435\u043A\u0441 \u0442\u0435\u0440\u043C\u043E\u0434\u0435\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u0438
+    \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0430\n- \u041C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u0430\u044F
     \u0434\u043E\u043B\u044F \u0442\u0432\u0435\u0440\u0434\u043E\u0439 \u0444\u0430\u0437\u044B
-    \u0432 \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0435\n- \u0421\u0443\u043C\u043C\u0430\u0440\u043D\u0430\u044F
-    \u0441\u0440\u0435\u0434\u043D\u0435\u043C\u0430\u0441\u0441\u043E\u0432\u0430\u044F
-    \u0434\u0435\u0444\u043E\u0440\u043C\u0430\u0446\u0438\u044F \u0441\u0434\u0432\u0438\u0433\u0430
-    (SSDS)"
+    \u0432 \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0435\n- \u0421\u0440\u0435\u0434\u043D\u044F\u044F
+    \u0441\u0442\u0435\u043F\u0435\u043D\u044C \u0441\u043C\u0435\u0448\u0435\u043D\u0438\u044F
+    \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0430"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 5302535af1044152a457ed104f1f4b91, type: 2}
   m_sharedMaterial: {fileID: 1603353055}
@@ -43705,13 +43713,12 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: "- \u041F\u0440\u043E\u0438\u0437\u0432\u043E\u0434\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u044C
-    \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0435\u0440\u0430\n- \u0421\u0442\u0435\u043F\u0435\u043D\u044C
-    \u043F\u043E\u0434\u0432\u0443\u043B\u043A\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438
-    \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0430 (MVUL)\n- \u0414\u043E\u043B\u044F
+    \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0435\u0440\u0430\n- \u0418\u043D\u0434\u0435\u043A\u0441
+    \u0442\u0435\u0440\u043C\u043E\u0434\u0435\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u0438
+    \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0430\n- \u0414\u043E\u043B\u044F
     \u0442\u0432\u0435\u0440\u0434\u043E\u0439 \u0444\u0430\u0437\u044B \u0432 \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0435\n-
-    \u0421\u0443\u043C\u043C\u0430\u0440\u043D\u0430\u044F \u0441\u0440\u0435\u0434\u043D\u0435\u043C\u0430\u0441\u0441\u043E\u0432\u0430\u044F
-    \u0434\u0435\u0444\u043E\u0440\u043C\u0430\u0446\u0438\u044F \u0441\u0434\u0432\u0438\u0433\u0430
-    (SSDS)"
+    \u0421\u0440\u0435\u0434\u043D\u044F\u044F \u0441\u0442\u0435\u043F\u0435\u043D\u044C
+    \u0441\u043C\u0435\u0448\u0435\u043D\u0438\u044F \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0430"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 5302535af1044152a457ed104f1f4b91, type: 2}
   m_sharedMaterial: {fileID: 1991539872}
@@ -48851,11 +48858,11 @@ MonoBehaviour:
       m_Calls: []
   m_text: 'G
 
-    MVUL
+    Id
 
     Fs
 
-    SSDS'
+    Dmix'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 5302535af1044152a457ed104f1f4b91, type: 2}
   m_sharedMaterial: {fileID: 894451095}
@@ -59905,11 +59912,11 @@ MonoBehaviour:
       m_Calls: []
   m_text: 'G<sub>0</sub>
 
-    MVUL<sub>max</sub>
+    Id<sub>max</sub>
 
     Fs<sub>max</sub>
 
-    SSDS<sub>0</sub>'
+    Dmix<sub>0</sub>'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 5302535af1044152a457ed104f1f4b91, type: 2}
   m_sharedMaterial: {fileID: 1986205153}
@@ -61852,12 +61859,12 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 713149298222964819, guid: 4bcd869db9833df4b8a311de187ac97a, type: 3}
       propertyPath: yName
-      value: MVUL,%
+      value: Id,%
       objectReference: {fileID: 0}
     - target: {fileID: 713149298222964819, guid: 4bcd869db9833df4b8a311de187ac97a, type: 3}
       propertyPath: graphName
-      value: "\u0421\u0442\u0435\u043F\u0435\u043D\u044C \u043F\u043E\u0434\u0432\u0443\u043B\u043A\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438
-        (MVUL)"
+      value: "\u0418\u043D\u0434\u0435\u043A\u0441 \u0442\u0435\u0440\u043C\u0438\u0447\u0435\u0441\u043A\u043E\u0439
+        \u0434\u0435\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u0438 \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0430"
       objectReference: {fileID: 0}
     - target: {fileID: 719482598369325695, guid: 4bcd869db9833df4b8a311de187ac97a, type: 3}
       propertyPath: m_Name
@@ -63255,9 +63262,8 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 184545554501403553, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: m_text
-      value: "\u0421\u0443\u043C\u043C\u0430\u0440\u043D\u0430\u044F \u0441\u0440\u0435\u0434\u043D\u0435\u043C\u0430\u0441\u0441\u043E\u0432\u0430\u044F
-        \u0434\u0435\u0444\u043E\u0440\u043C\u0430\u0446\u0438\u044F \u0441\u0434\u0432\u0438\u0433\u0430
-        (SSDS)"
+      value: "\u0421\u0440\u0435\u0434\u043D\u044F\u044F \u0441\u0442\u0435\u043F\u0435\u043D\u044C
+        \u0441\u043C\u0435\u0448\u0435\u043D\u0438\u044F \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0430"
       objectReference: {fileID: 0}
     - target: {fileID: 189574577634472438, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: m_text
@@ -63516,11 +63522,11 @@ PrefabInstance:
       propertyPath: m_text
       value: 'G
 
-        MVUL
+        Id
 
         Fs
 
-        SSDS'
+        Dmix'
       objectReference: {fileID: 0}
     - target: {fileID: 361258858059988930, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: m_text
@@ -69878,7 +69884,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4902840460373345486, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: m_text
-      value: SSDS0
+      value: Dmix0
       objectReference: {fileID: 0}
     - target: {fileID: 4905390954092894389, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: m_SizeDelta.y
@@ -70569,14 +70575,13 @@ PrefabInstance:
     - target: {fileID: 5366777700543268048, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: m_text
       value: "- \u041F\u0440\u043E\u0438\u0437\u0432\u043E\u0434\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u044C
-        \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0435\u0440\u0430\n- \u0421\u0442\u0435\u043F\u0435\u043D\u044C
-        \u043F\u043E\u0434\u0432\u0443\u043B\u043A\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438
-        \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0430 (MVUL)\n- \u0414\u043E\u043B\u044F
+        \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0435\u0440\u0430\n- \u0418\u043D\u0434\u0435\u043A\u0441
+        \u0442\u0435\u0440\u043C\u043E\u0434\u0435\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u0438
+        \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0430\n- \u0414\u043E\u043B\u044F
         \u0442\u0432\u0435\u0440\u0434\u043E\u0439 \u0444\u0430\u0437\u044B \u0432
-        \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0435\n- \u0421\u0443\u043C\u043C\u0430\u0440\u043D\u0430\u044F
-        \u0441\u0440\u0435\u0434\u043D\u0435\u043C\u0430\u0441\u0441\u043E\u0432\u0430\u044F
-        \u0434\u0435\u0444\u043E\u0440\u043C\u0430\u0446\u0438\u044F \u0441\u0434\u0432\u0438\u0433\u0430
-        (SSDS)"
+        \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0435\n- \u0421\u0440\u0435\u0434\u043D\u044F\u044F
+        \u0441\u0442\u0435\u043F\u0435\u043D\u044C \u0441\u043C\u0435\u0448\u0435\u043D\u0438\u044F
+        \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0430"
       objectReference: {fileID: 0}
     - target: {fileID: 5371156120850462629, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: m_AnchorMax.y
@@ -72423,13 +72428,12 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6684164201524269166, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: yName
-      value: SSDS
+      value: Dmix
       objectReference: {fileID: 0}
     - target: {fileID: 6684164201524269166, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: graphName
-      value: "\u0421\u0443\u043C\u043C\u0430\u0440\u043D\u0430\u044F \u0441\u0440\u0435\u0434\u043D\u0435\u043C\u0430\u0441\u0441\u043E\u0432\u0430\u044F
-        \u0434\u0435\u0444\u043E\u0440\u043C\u0430\u0446\u0438\u044F \u0441\u0434\u0432\u0438\u0433\u0430
-        (SSDS)"
+      value: "\u0421\u0440\u0435\u0434\u043D\u044F\u044F \u0441\u0442\u0435\u043F\u0435\u043D\u044C
+        \u0441\u043C\u0435\u0448\u0435\u043D\u0438\u044F \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0430"
       objectReference: {fileID: 0}
     - target: {fileID: 6684164201524269166, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: _numberPrecisionY
@@ -74362,11 +74366,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8137338904707808841, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: columns.Array.data[6].header
-      value: MVUL,%
+      value: Id,%
       objectReference: {fileID: 0}
     - target: {fileID: 8137338904707808841, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: columns.Array.data[7].header
-      value: "\u25B2MVUL,%"
+      value: "\u25B2Id,%"
       objectReference: {fileID: 0}
     - target: {fileID: 8137338904707808841, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: columns.Array.data[8].header
@@ -74378,11 +74382,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8137338904707808841, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: columns.Array.data[10].header
-      value: SSDS
+      value: Dmix
       objectReference: {fileID: 0}
     - target: {fileID: 8137338904707808841, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: columns.Array.data[11].header
-      value: "\u25B2SSDS,%"
+      value: "\u25B2Dmix,%"
       objectReference: {fileID: 0}
     - target: {fileID: 8137338904707808841, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: columns.Array.data[0].numberPrecision
@@ -74615,8 +74619,8 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8293262830222930669, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: graphName
-      value: "\u0421\u0442\u0435\u043F\u0435\u043D\u044C \u043F\u043E\u0434\u0432\u0443\u043B\u043A\u0430\u043D\u0438\u0437\u0430\u0446\u0438\u0438
-        (MVUL)"
+      value: "\u0418\u043D\u0434\u0435\u043A\u0441 \u0442\u0435\u0440\u043C\u0438\u0447\u0435\u0441\u043A\u043E\u0439
+        \u0434\u0435\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u0438 \u044D\u043A\u0441\u0442\u0440\u0443\u0434\u0430\u0442\u0430"
       objectReference: {fileID: 0}
     - target: {fileID: 8294137900552660950, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
       propertyPath: m_text
@@ -76078,6 +76082,28 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41853b3722124b9438cbe9dcb2e9a3af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1898201560 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5366777700543268048, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
+  m_PrefabInstance: {fileID: 1898201557}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1898201561 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 344646808963704433, guid: d6019d73d1880f14c9221764e7f2770c, type: 3}
+  m_PrefabInstance: {fileID: 1898201557}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!1 &1900505204
@@ -84239,11 +84265,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2144777057297397600, guid: 9b80a06eda79bd54e98ada190e28a3d2, type: 3}
       propertyPath: headers.Array.data[6]
-      value: MVUL,%
+      value: Id,%
       objectReference: {fileID: 0}
     - target: {fileID: 2144777057297397600, guid: 9b80a06eda79bd54e98ada190e28a3d2, type: 3}
       propertyPath: headers.Array.data[7]
-      value: "\u25B2MVUL,%"
+      value: "\u25B2Id,%"
       objectReference: {fileID: 0}
     - target: {fileID: 2144777057297397600, guid: 9b80a06eda79bd54e98ada190e28a3d2, type: 3}
       propertyPath: headers.Array.data[8]
@@ -84255,11 +84281,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2144777057297397600, guid: 9b80a06eda79bd54e98ada190e28a3d2, type: 3}
       propertyPath: headers.Array.data[10]
-      value: SSDS
+      value: Dmix
       objectReference: {fileID: 0}
     - target: {fileID: 2144777057297397600, guid: 9b80a06eda79bd54e98ada190e28a3d2, type: 3}
       propertyPath: headers.Array.data[11]
-      value: "\u25B2SSDS,%"
+      value: "\u25B2Dmix,%"
       objectReference: {fileID: 0}
     - target: {fileID: 2144777057297397600, guid: 9b80a06eda79bd54e98ada190e28a3d2, type: 3}
       propertyPath: columns.Array.data[0].header
@@ -84287,11 +84313,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2144777057297397600, guid: 9b80a06eda79bd54e98ada190e28a3d2, type: 3}
       propertyPath: columns.Array.data[6].header
-      value: MVUL,%
+      value: Id,%
       objectReference: {fileID: 0}
     - target: {fileID: 2144777057297397600, guid: 9b80a06eda79bd54e98ada190e28a3d2, type: 3}
       propertyPath: columns.Array.data[7].header
-      value: "\u25B2MVUL,%"
+      value: "\u25B2Id,%"
       objectReference: {fileID: 0}
     - target: {fileID: 2144777057297397600, guid: 9b80a06eda79bd54e98ada190e28a3d2, type: 3}
       propertyPath: columns.Array.data[8].header
@@ -84303,11 +84329,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2144777057297397600, guid: 9b80a06eda79bd54e98ada190e28a3d2, type: 3}
       propertyPath: columns.Array.data[10].header
-      value: SSDS
+      value: Dmix
       objectReference: {fileID: 0}
     - target: {fileID: 2144777057297397600, guid: 9b80a06eda79bd54e98ada190e28a3d2, type: 3}
       propertyPath: columns.Array.data[11].header
-      value: "\u25B2SSDS,%"
+      value: "\u25B2Dmix,%"
       objectReference: {fileID: 0}
     - target: {fileID: 2144777057297397600, guid: 9b80a06eda79bd54e98ada190e28a3d2, type: 3}
       propertyPath: columns.Array.data[0].numberPrecision

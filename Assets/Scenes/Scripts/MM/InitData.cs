@@ -15,9 +15,9 @@ namespace Program
         public ExtruderModel model = ExtruderModel.Single;
 
         ////////// QPT //////////
-        // Новые поля вулканизации получают значения по умолчанию сразу,
+        // Поля термодеструкции получают значения по умолчанию сразу,
         // в том числе при new InitData(false) из CollectData.
-        public DATA_ data = new DATA_ { T_ini = 30, T_eqv = 151, t_in_eq = 40, t_op_eq = 540 };
+        public DATA_ data = new DATA_ { T_ini = 30, T_eqv = 151, t_in_eq = 40 };
         public SECT[] sect = new SECT[3];
         public CYLINDER[] cyl = new CYLINDER[2];
         public DOP_DATA dop = new DOP_DATA();
@@ -48,33 +48,30 @@ namespace Program
         public TypesDual.S_KG s_kDual = new TypesDual.S_KG { S = new TypesDual.SECTIONS[0] };
         public TypesDual.RES_VUL resVulDual;
 
-        // Дефолтная таблица вулканизации для двухшнековой модели.
+        // Дефолтная таблица термодеструкции для двухшнековой модели.
         // Заполняется в инициализаторе поля, т.к. CollectData использует new InitData(false).
         static TypesDual.VULCAN CreateDefaultVulcan()
         {
             var vulcan = new TypesDual.VULCAN();
             vulcan.n_inter = 2;
 
-            vulcan.i_int = new int[21];
+            // Contract: arrays are indexed 1..n_inter; index 0 is a zero sentinel.
+            int size = vulcan.n_inter + 1;
+            vulcan.i_int = new int[size];
+            vulcan.t_eq_int = new double[size];
+            vulcan.E_R_int = new double[size];
+
             vulcan.i_int[0] = 0;
-            vulcan.i_int[1] = 1;
-            vulcan.i_int[2] = 2;
-            vulcan.i_int[3] = 3;
-            vulcan.i_int[4] = 4;
-
-            vulcan.t_eq_int = new double[21];
             vulcan.t_eq_int[0] = 0;
-            vulcan.t_eq_int[1] = 40;
-            vulcan.t_eq_int[2] = 540;
-            vulcan.t_eq_int[3] = 81.6;
-            vulcan.t_eq_int[4] = 81.6;
-
-            vulcan.E_R_int = new double[21];
             vulcan.E_R_int[0] = 0;
+            for (int k = 1; k <= vulcan.n_inter; k++)
+                vulcan.i_int[k] = k;
+
+            // Matches the default ERInterval table (ord 1: 40/9000, ord 2: 540/11000).
+            vulcan.t_eq_int[1] = 40;
             vulcan.E_R_int[1] = 9000;
+            vulcan.t_eq_int[2] = 540;
             vulcan.E_R_int[2] = 11000;
-            vulcan.E_R_int[3] = 8875;
-            vulcan.E_R_int[4] = 9750;
 
             return vulcan;
         }
@@ -364,7 +361,6 @@ namespace Program
             dataDual.T_ini = 30;
             dataDual.T_eqv = 151;
             dataDual.t_in_eq = 40;
-            dataDual.t_op_eq = 540;
             dataDual.space = 10;
 
             // sectDual
@@ -425,6 +421,10 @@ namespace Program
             sectDual[2].delta = 0;
             sectDual[2].d_Fi = 0;
             sectDual[2].W_a = 0;
+
+            // Q1/Q2 для каждого элемента первого шнека.
+            for (int i = 0; i < sectDual.Length; ++i)
+                sectDual[i].Q1Q2 = 0.85;
 
             // sect_aDual
             sect_aDual = new TypesDual.SECT_a[3];
@@ -536,7 +536,6 @@ namespace Program
             resDual.T_ini = 30;
             resDual.T_eqv = 151;
             resDual.t_in_eq = 40;
-            resDual.t_op_eq = 540;
             resDual.n_Q = 2;
             resDual.MQ = new double[61];
             resDual.MQ[0] = 18.434080221;

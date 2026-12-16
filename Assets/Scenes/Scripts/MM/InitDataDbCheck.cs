@@ -13,7 +13,7 @@ namespace Program
     ///
     /// Эталон — активный блок данных двухшнековой модели из
     /// ConsoleApp1/InitData.cs (это данные, которые лежат в БД): DATA_Dual,
-    /// секции обоих червяков, корпус, вулканизация, DOP_DATA, FluxDataDual
+    /// секции обоих червяков, корпус, термодеструкция, DOP_DATA, FluxDataDual
     /// и секции головки.
     ///
     /// Вызывается из Recalculates сразу после чтения данных сценария
@@ -151,7 +151,6 @@ namespace Program
             reference.dataDual.T_ini = 30;
             reference.dataDual.T_eqv = 151;
             reference.dataDual.t_in_eq = 40;
-            reference.dataDual.t_op_eq = 540;
             reference.dataDual.space = 10;
 
             // sectDual
@@ -213,6 +212,9 @@ namespace Program
             reference.sectDual[2].delta = 0;
             reference.sectDual[2].d_Fi = 0;
             reference.sectDual[2].W_a = 0;
+
+            for (int i = 0; i < reference.sectDual.Length; ++i)
+                reference.sectDual[i].Q1Q2 = 0.85;
 
             // sect_aDual
             reference.sect_aDual = new TypesDual.SECT_a[3];
@@ -313,20 +315,14 @@ namespace Program
             reference.vulcanDual.i_int[0] = 0;
             reference.vulcanDual.i_int[1] = 1;
             reference.vulcanDual.i_int[2] = 2;
-            reference.vulcanDual.i_int[3] = 3;
-            reference.vulcanDual.i_int[4] = 4;
 
             reference.vulcanDual.t_eq_int[0] = 0;
             reference.vulcanDual.t_eq_int[1] = 40;
             reference.vulcanDual.t_eq_int[2] = 540;
-            reference.vulcanDual.t_eq_int[3] = 81.6;
-            reference.vulcanDual.t_eq_int[4] = 81.6;
 
             reference.vulcanDual.E_R_int[0] = 0;
             reference.vulcanDual.E_R_int[1] = 9000;
             reference.vulcanDual.E_R_int[2] = 11000;
-            reference.vulcanDual.E_R_int[3] = 8875;
-            reference.vulcanDual.E_R_int[4] = 9750;
 
             // dop_dataDual
             reference.dop_dataDual.k_V_air = 0;

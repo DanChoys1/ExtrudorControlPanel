@@ -262,6 +262,14 @@ public class DropdownDatas : Value
 
     bool EqualsObjs(object o1,  object o2)
     {
+        if (ReferenceEquals(o1, o2)) return true;
+        if (o1 == null || o2 == null) return false;
+
+        if (o1 is ERTableData table1 && o2 is ERTableData table2)
+        {
+            return table1.ContentEquals(table2);
+        }
+
         if (o1 is string || o1 is MyList<string> || o1 is List<string>)
         {
             return o1.Equals(o2);

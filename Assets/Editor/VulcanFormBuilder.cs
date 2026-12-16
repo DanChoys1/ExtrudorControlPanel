@@ -8,9 +8,9 @@ using UnityEditor;
 using UnityEngine;
 
 // Добавляет в одношнековую форму (блок полимера "Pol") строки параметров
-// вулканизации T_ini / T_eqv / t_in_eq / t_op_eq.
+// термодеструкции T_ini / T_eqv / t_in_eq и редактируемую таблицу E/R.
 // Запуск: Tools > Vulcan Form > Add Vulcan Fields
-// Идемпотентен: повторный запуск пересоздаёт только эти 4 строки.
+// Идемпотентен: повторный запуск пересоздаёт только эти строки и таблицу.
 public static class VulcanFormBuilder
 {
     const string PrefabPath = "Assets/Scenes/Prefabs/UI/SetTaskCanvas.prefab";
@@ -33,10 +33,9 @@ public static class VulcanFormBuilder
     // name == имя поля Types.DATA_ (посимвольно!), label/desc — как в DATA_Dual.
     static readonly Spec[] Specs =
     {
-        new Spec("T_ini",   "T_ini",   "Температура начала вулканизации, ºC.",                          30),
-        new Spec("T_eqv",   "T_eqv",   "Температура эквивалентного режима вулканизации, ºC.",            151),
-        new Spec("t_in_eq", "t_in_eq", "Индукционное эквивалентное время вулканизации, с.",              40),
-        new Spec("t_op_eq", "t_op_eq", "Оптимальное эквивалентное время вулканизации, с.",               540),
+        new Spec("T_ini",   "T_ini",   "Температура начала термодеструкции, ºC.",                        30),
+        new Spec("T_eqv",   "T_eqv",   "Температура эквивалентного режима термодеструкции, ºC.",          151),
+        new Spec("t_in_eq", "t_in_eq", "Индукционное эквивалентное время термодеструкции, с.",            40),
     };
 
     [MenuItem("Tools/Vulcan Form/Add Vulcan Fields")]
@@ -60,7 +59,8 @@ public static class VulcanFormBuilder
             // --- идемпотентность: убрать ранее добавленные строки ---
             foreach (var old in pol.GetComponentsInChildren<Value>(true)
                          .Where(v => !(v is ValuesGroup) &&
-                                     Specs.Any(s => s.Name == v.name))
+                                     (Specs.Any(s => s.Name == v.name) ||
+                                      v.name == "t_op_eq" || v.gameObject.name == "Row_t_op_eq"))
                          .ToList())
             {
                 log.AppendLine("remove old row '" + old.name + "'");
@@ -98,7 +98,8 @@ public static class VulcanFormBuilder
                 log.AppendLine("added '" + s.Name + "' default=" + s.Default);
             }
 
-            log.AppendLine("rows after: " + CountRows(pol));
+            ERTableUiBuilder.Ensure(pol.gameObject);
+            log.AppendLine("rows after: " + CountRows(pol) + ", ERTable ensured");
             ok = true;
         }
         catch (Exception e)

@@ -257,9 +257,11 @@ public static class ColorResultsBuilder
             new Vector2(0.01f, 0.40f), new Vector2(0.49f, 0.77f));
         parts.LGraph = CreateGraph(panel, "LGraph", "Светлота", "t, мин", "L",
             new Vector2(0.51f, 0.40f), new Vector2(0.99f, 0.77f));
-        parts.aGraph = CreateGraph(panel, "aGraph", "Красно-зелёная ось", "t, мин", "a",
+        parts.aGraph = CreateGraph(panel, "aGraph",
+            "Координата положения цвета в диапазоне от зеленого до красного", "t, мин", "a",
             new Vector2(0.01f, 0.01f), new Vector2(0.49f, 0.38f));
-        parts.bGraph = CreateGraph(panel, "bGraph", "Жёлто-синяя ось", "t, мин", "b",
+        parts.bGraph = CreateGraph(panel, "bGraph",
+            "Координата положения цвета в диапазоне от синего до желтого", "t, мин", "b",
             new Vector2(0.51f, 0.01f), new Vector2(0.99f, 0.38f));
 
         return parts;

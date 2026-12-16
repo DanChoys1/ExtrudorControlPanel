@@ -34,6 +34,7 @@ namespace Assets.Scenes.Scripts.UI
         private static readonly string ScrewElementDual = "ScrewElementDual";
         private static readonly string DieElementDual = "DieElementDual";
         private static readonly string PolymerDual = "PolymerDual";
+        private static readonly string ERIntervalsKey = "ERIntervals";
 
         private static readonly string Extruder = "Extruder";
         private static readonly string Polymer = "Polymer";
@@ -92,6 +93,7 @@ namespace Assets.Scenes.Scripts.UI
             ec.PolymerParametrs.Load();
             ec.Polymers.Load();
             ec.PolymerParametrValues.Load();
+            ec.ERIntervals.Load();
 
             ec.ProcessParametrs.Load();
             ec.Films.Load();
@@ -135,7 +137,7 @@ namespace Assets.Scenes.Scripts.UI
             }
             else if (name == Polymer)
             {
-                return GetElemParametrs(ec.Polymers);
+                return GetPolymerParametrs();
             }
             else if (name == Extruder)
             {
@@ -186,7 +188,7 @@ namespace Assets.Scenes.Scripts.UI
             }
             else if (name == PolymerDual)
             {
-                return GetElemParametrs(ec.Polymers);
+                return GetPolymerParametrs();
             }
 
             return null;
@@ -221,7 +223,7 @@ namespace Assets.Scenes.Scripts.UI
             }
             else if (nameDataGroup == Polymer)
             {
-                InitElement(dataFields, ec.Polymers, ec.PolymerParametrs);
+                InitPolymer(dataFields);
             }
             else if (nameDataGroup == Extruder)
             {
@@ -261,7 +263,7 @@ namespace Assets.Scenes.Scripts.UI
             }
             else if (nameDataGroup == PolymerDual)
             {
-                InitElement(dataFields, ec.Polymers, ec.PolymerParametrs);
+                InitPolymer(dataFields);
             }
 
             ec.SaveChanges();
@@ -296,7 +298,7 @@ namespace Assets.Scenes.Scripts.UI
             }
             else if (nameDataGroup == Polymer)
             {
-                SaveElement(dataFields, oldDataName, ec.Polymers);
+                SavePolymer(dataFields, oldDataName);
             }
             else if (nameDataGroup == Extruder)
             {
@@ -336,7 +338,7 @@ namespace Assets.Scenes.Scripts.UI
             }
             else if (nameDataGroup == PolymerDual)
             {
-                SaveElement(dataFields, oldDataName, ec.Polymers);
+                SavePolymer(dataFields, oldDataName);
             }
 
             ec.SaveChanges();
@@ -674,6 +676,119 @@ namespace Assets.Scenes.Scripts.UI
             return pars;
         }
 
+        private Dictionary<string, List<IValue>> GetPolymerParametrs()
+        {
+            var valsConfs = new Dictionary<string, List<IValue>>();
+            // Materialize before nested ERIntervals query so the same Npgsql
+            // connection is not read twice concurrently.
+            foreach (var polymer in ec.Polymers.ToList())
+            {
+                List<IValue> pars = GetParametrs(polymer);
+                pars.Add(new DesignVal
+                {
+                    ValName = ERIntervalsKey,
+                    Val = ReadPolymerERTable(polymer.Id)
+                });
+                valsConfs[polymer.Name] = pars;
+            }
+
+            return valsConfs;
+        }
+
+        private ERTableData ReadPolymerERTable(long polymerId)
+        {
+            var table = new ERTableData();
+            var rows = ec.ERIntervals.Local
+                .Where(r => r.IdPolymer == polymerId)
+                .OrderBy(r => r.Ord)
+                .ToList();
+            foreach (var row in rows)
+            {
+                table.items.Add(new ERIntervalItem(row.TEqInt, row.ERInt));
+            }
+
+            return table.items.Count > 0 ? table : ERTableData.CreateDefault();
+        }
+
+        private ERTableData ExtractERTable(Dictionary<string, object> dataFields)
+        {
+            if (dataFields != null && dataFields.TryGetValue(ERIntervalsKey, out object value))
+            {
+                return ERTableData.FromObject(value);
+            }
+
+            return null;
+        }
+
+        private void InitPolymer(Dictionary<string, object> dataFields)
+        {
+            Polymer polymer = CreateElement<Polymer, PolymerParametr>(dataFields, ec.PolymerParametrs);
+            ERTableData table = ExtractERTable(dataFields) ?? ERTableData.CreateDefault();
+            int ord = 1;
+            foreach (var item in table.items)
+            {
+                if (item == null) continue;
+                polymer.ERIntervals.Add(new ERInterval
+                {
+                    IdPolymerNavigation = polymer,
+                    Ord = ord++,
+                    TEqInt = item.t_eq_int,
+                    ERInt = item.e_r_int
+                });
+            }
+            ec.Polymers.Add(polymer);
+        }
+
+        private void SavePolymer(Dictionary<string, object> dataFields, string oldDataName)
+        {
+            Polymer polymer = SaveElement(dataFields, oldDataName, ec.Polymers);
+            if (polymer == null) return;
+
+            ERTableData table = ExtractERTable(dataFields);
+            if (table == null)
+            {
+                var existing = ec.ERIntervals.Local.Where(r => r.IdPolymer == polymer.Id).ToList();
+                if (existing.Count > 0) return;
+                table = ERTableData.CreateDefault();
+            }
+
+            var existingRows = ec.ERIntervals.Local
+                .Where(r => r.IdPolymer == polymer.Id)
+                .OrderBy(r => r.Ord)
+                .ToList();
+            var items = table.items.Where(i => i != null).ToList();
+
+            // Обновляем существующие строки на месте (без конфликта уникальности
+            // (id_polymer, ord) при удалении/вставке в одной транзакции).
+            for (int i = 0; i < items.Count; i++)
+            {
+                ERIntervalItem item = items[i];
+                if (i < existingRows.Count)
+                {
+                    var row = existingRows[i];
+                    row.Ord = i + 1;
+                    row.TEqInt = item.t_eq_int;
+                    row.ERInt = item.e_r_int;
+                }
+                else
+                {
+                    ec.ERIntervals.Add(new ERInterval
+                    {
+                        IdPolymer = polymer.Id,
+                        IdPolymerNavigation = polymer,
+                        Ord = i + 1,
+                        TEqInt = item.t_eq_int,
+                        ERInt = item.e_r_int
+                    });
+                }
+            }
+
+            for (int i = items.Count; i < existingRows.Count; i++)
+            {
+                ec.ERIntervals.Remove(existingRows[i]);
+            }
+        }
+
         private Dictionary<string, List<IValue>> GetElemParametrs<T>(DbSet<T> element) where T : class, IElement, new()
         {
             var valsConfs = new Dictionary<string, List<IValue>>();
@@ -717,6 +832,12 @@ namespace Assets.Scenes.Scripts.UI
             {
                 if (e.Name == dataName)
                 {
+                    if (e is Polymer polymer)
+                    {
+                        var erRows = ec.ERIntervals.Local.Where(r => r.IdPolymer == polymer.Id).ToList();
+                        foreach (var row in erRows)
+                            ec.ERIntervals.Remove(row);
+                    }
                     els.Remove(e);
                     break;
                 }
@@ -809,7 +930,10 @@ namespace Assets.Scenes.Scripts.UI
                     }
                     else
                     {
-                        Debug.Log($"Нет парметра {p.ValName}");
+                        // Q1Q2 — dual-only параметр первого шнека; в одношнековой
+                        // конфигурации его отсутствие в форме штатно.
+                        if (p.ValName != "Q1Q2")
+                            Debug.Log($"Нет парметра {p.ValName}");
                     }
                 }
             }

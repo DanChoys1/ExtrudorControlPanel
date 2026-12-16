@@ -23,13 +23,19 @@ namespace Program
             S_K.S = (SECTIONS[])s_k.S.Clone();
             VUL = vul;
 
-            RES_V.t_eq_int = new double[VUL.n_inter];
-            RES_V.E_R_int = new double[VUL.n_inter];
-            RES_V.n_inter = VUL.n_inter;
-            for (i = 0; i < RES_V.n_inter; i++)
+            // Contract: VULCAN arrays are indexed 1..n_inter (index 0 is sentinel),
+            // therefore RES_V arrays must also have n_inter + 1 elements.
+            int nInter = VUL.n_inter;
+            if (VUL.t_eq_int != null) nInter = Math.Min(nInter, VUL.t_eq_int.Length - 1);
+            if (VUL.E_R_int != null) nInter = Math.Min(nInter, VUL.E_R_int.Length - 1);
+            if (nInter < 0) nInter = 0;
+            RES_V.n_inter = nInter;
+            RES_V.t_eq_int = new double[nInter + 1];
+            RES_V.E_R_int = new double[nInter + 1];
+            for (i = 0; i <= nInter; i++)
             {
-                RES_V.t_eq_int[i] = VUL.t_eq_int[i];
-                RES_V.E_R_int[i] = VUL.E_R_int[i];
+                RES_V.t_eq_int[i] = (VUL.t_eq_int != null && i < VUL.t_eq_int.Length) ? VUL.t_eq_int[i] : 0;
+                RES_V.E_R_int[i] = (VUL.E_R_int != null && i < VUL.E_R_int.Length) ? VUL.E_R_int[i] : 0;
             }
 
             k_Max = 0;
@@ -71,7 +77,7 @@ namespace Program
             }
             T_eq = Res.T_eqv;
             t_ind_eq = Res.t_in_eq;
-            E_R = RES_V.E_R_int[1];
+            E_R = E_R_Fluent(0.0);
             Console.Write("Данные о состоянии материала перед головкой переданные,");
             Console.WriteLine(" программой расчета червячной машины:");
             Console.WriteLine("       i       Q        p       T");
@@ -219,8 +225,9 @@ namespace Program
                         {
                             qvT[i] = (qv1[i] + qv1[i - 1] + qv2[i] + qv2[i - 1]) / 4.0;
                             time[i] = time[i] + dTau[i];
+                            double e_r = E_R_Fluent(time_eq[i]);
                             time_eq[i] = time_eq[i] +
-                                            Math.Exp(E_R / (T_eq + 273) / ((T[i] + T[i - 1]) / 2 + 273) *
+                                            Math.Exp(e_r / (T_eq + 273) / ((T[i] + T[i - 1]) / 2 + 273) *
                                                         ((T[i] + T[i - 1]) / 2 - T_eq)) *
                                             dTau[i];
                             Vulcan[i_Q] = Vulcan[i_Q] + time_eq[i] / t_ind_eq * 100 * (Alfa[i] - Alfa[i - 1]);
@@ -302,6 +309,25 @@ namespace Program
             //text += $"Расходование индукционного периода в машине: {Vul_f_S:F2} %\n";
             //text += $"Расходование индукционного периода в головке: {Vul_f:F2} %\n";
             text += $"Удельное давление перед головкой: p = {p_f:F2} МПа\n";
+        }
+
+        // Выбор E/R по эквивалентному времени аналогично QPTDual.E_R_Fluent:
+        // таблица RES_V.t_eq_int / RES_V.E_R_int индексируется 1..n_inter.
+        double E_R_Fluent(double time_eqv)
+        {
+            if (RES_V.E_R_int == null || RES_V.E_R_int.Length < 2) return 0;
+            double er = RES_V.E_R_int[1];
+            if (RES_V.t_eq_int == null) return er;
+
+            int n = RES_V.n_inter;
+            if (n > RES_V.t_eq_int.Length - 1) n = RES_V.t_eq_int.Length - 1;
+            if (n > RES_V.E_R_int.Length - 1) n = RES_V.E_R_int.Length - 1;
+            for (int k = 1; k <= n; k++)
+            {
+                if (time_eqv >= RES_V.t_eq_int[k])
+                    er = RES_V.E_R_int[k];
+            }
+            return er;
         }
 
         void Chorda(double x0, double dx, double tx, ref double x, ref double y, Func<double> F)
