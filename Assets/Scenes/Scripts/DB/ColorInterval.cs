@@ -7,8 +7,8 @@ namespace Database
     {
         public long Id { get; set; }
         public long FilmId { get; set; }
-        public float MinDelE { get; set; } // нижняя граница MVUL (имя поля сохранено)
-        public float MaxDelE { get; set; } // верхняя граница MVUL (имя поля сохранено)
+        public float MinDelE { get; set; } // нижняя граница Id (имя поля сохранено)
+        public float MaxDelE { get; set; } // верхняя граница Id (имя поля сохранено)
         public bool IsBaseColor { get; set; }
 
         public float L {  get; set; }

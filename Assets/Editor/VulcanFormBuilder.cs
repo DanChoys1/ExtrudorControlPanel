@@ -8,9 +8,9 @@ using UnityEditor;
 using UnityEngine;
 
 // Добавляет в одношнековую форму (блок полимера "Pol") строки параметров
-// термодеструкции T_ini / T_eqv / t_in_eq и редактируемую таблицу E/R.
+// термодеструкции T_ini / T_eqv / t_in_eq.
 // Запуск: Tools > Vulcan Form > Add Vulcan Fields
-// Идемпотентен: повторный запуск пересоздаёт только эти строки и таблицу.
+// Идемпотентен: повторный запуск пересоздаёт только эти строки.
 public static class VulcanFormBuilder
 {
     const string PrefabPath = "Assets/Scenes/Prefabs/UI/SetTaskCanvas.prefab";
@@ -98,8 +98,7 @@ public static class VulcanFormBuilder
                 log.AppendLine("added '" + s.Name + "' default=" + s.Default);
             }
 
-            ERTableUiBuilder.Ensure(pol.gameObject);
-            log.AppendLine("rows after: " + CountRows(pol) + ", ERTable ensured");
+            log.AppendLine("rows after: " + CountRows(pol));
             ok = true;
         }
         catch (Exception e)

@@ -36,7 +36,6 @@ namespace Database
         public virtual DbSet<MathModelCoefficient> MathModelCoefficients { get; set; }
         public virtual DbSet<MathModelCoefficientValue> MathModelCoefficientValues { get; set; }
         public virtual DbSet<Polymer> Polymers { get; set; }
-        public virtual DbSet<ERInterval> ERIntervals { get; set; }
         public virtual DbSet<PolymerParametr> PolymerParametrs { get; set; }
         public virtual DbSet<PolymerParametrValue> PolymerParametrValues { get; set; }
         public virtual DbSet<ProcessParametr> ProcessParametrs { get; set; }
@@ -608,36 +607,6 @@ namespace Database
                 entity.Property(e => e.Name)
                     .IsRequired()
                     .HasColumnName("name");
-            });
-
-            modelBuilder.Entity<ERInterval>(entity =>
-            {
-                entity.ToTable("ERInterval");
-
-                entity.Property(e => e.Id)
-                    .HasColumnName("id")
-                    .UseIdentityAlwaysColumn();
-
-                entity.Property(e => e.IdPolymer)
-                    .HasColumnName("id_polymer");
-
-                entity.Property(e => e.Ord)
-                    .HasColumnName("ord");
-
-                entity.Property(e => e.TEqInt)
-                    .HasColumnName("t_eq_int");
-
-                entity.Property(e => e.ERInt)
-                    .HasColumnName("E_R_int");
-
-                entity.HasIndex(e => new { e.IdPolymer, e.Ord }, "UQ_ERInterval_polymer_ord")
-                    .IsUnique();
-
-                entity.HasOne(d => d.IdPolymerNavigation)
-                    .WithMany(p => p.ERIntervals)
-                    .HasForeignKey(d => d.IdPolymer)
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .HasConstraintName("Polymer_ERInterval");
             });
 
             modelBuilder.Entity<PolymerParametr>(entity =>

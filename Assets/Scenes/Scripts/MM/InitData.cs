@@ -55,23 +55,26 @@ namespace Program
             var vulcan = new TypesDual.VULCAN();
             vulcan.n_inter = 2;
 
-            // Contract: arrays are indexed 1..n_inter; index 0 is a zero sentinel.
-            int size = vulcan.n_inter + 1;
-            vulcan.i_int = new int[size];
-            vulcan.t_eq_int = new double[size];
-            vulcan.E_R_int = new double[size];
-
+            vulcan.i_int = new int[21];
             vulcan.i_int[0] = 0;
-            vulcan.t_eq_int[0] = 0;
-            vulcan.E_R_int[0] = 0;
-            for (int k = 1; k <= vulcan.n_inter; k++)
-                vulcan.i_int[k] = k;
+            vulcan.i_int[1] = 1;
+            vulcan.i_int[2] = 2;
+            vulcan.i_int[3] = 3;
+            vulcan.i_int[4] = 4;
 
-            // Matches the default ERInterval table (ord 1: 40/9000, ord 2: 540/11000).
+            vulcan.t_eq_int = new double[21];
+            vulcan.t_eq_int[0] = 0;
             vulcan.t_eq_int[1] = 40;
-            vulcan.E_R_int[1] = 9000;
             vulcan.t_eq_int[2] = 540;
+            vulcan.t_eq_int[3] = 81.6;
+            vulcan.t_eq_int[4] = 81.6;
+
+            vulcan.E_R_int = new double[21];
+            vulcan.E_R_int[0] = 0;
+            vulcan.E_R_int[1] = 9000;
             vulcan.E_R_int[2] = 11000;
+            vulcan.E_R_int[3] = 8875;
+            vulcan.E_R_int[4] = 9750;
 
             return vulcan;
         }

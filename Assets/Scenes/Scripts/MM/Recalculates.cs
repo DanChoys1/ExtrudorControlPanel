@@ -65,11 +65,13 @@ public class Recalculates : MonoBehaviour
     [SerializeField] private TMP_Text       _scenarioLabel;
     [SerializeField] private TMP_Text       _scenarioHeaderLabel;
     [SerializeField] private TMP_Text       _scenarioTargetsLabel;
+    [SerializeField] private TMP_Text       _scenarioEquals;
 
     ////////// Вывод обучаемого //////////
     [SerializeField] private TMP_Text       _resText;
     [SerializeField] private TMP_Text       _resLabel;
     [SerializeField] private TMP_Text       _resTargetsLabel;
+    [SerializeField] private TMP_Text       _resEquals;
 
     [SerializeField] private WindowGraph    _GTrendGraph;
     [SerializeField] private WindowGraph    _IdTrendGraph; // теперь тренд MVUL
@@ -88,6 +90,7 @@ public class Recalculates : MonoBehaviour
     [SerializeField] private TMP_Text       _resTextInstructor;
     [SerializeField] private TMP_Text       _resLabelInstructor;
     [SerializeField] private TMP_Text       _instructorTargetsLabel;
+    [SerializeField] private TMP_Text       _resEqualsInstructor;
 
     [SerializeField] private WindowGraph    _GTrendGraphInstructor;
     [SerializeField] private WindowGraph    _IdTrendGraphInstructor; // теперь тренд MVUL
@@ -177,9 +180,12 @@ public class Recalculates : MonoBehaviour
 
     private ExtruderModelSwitcher _modelSwitcher;
 
-    void Start()
+    void OnEnable()
     {
-        _entrPanel.OnChangeVal += EntrPanelOnChangeVal;
+        if (_modelSwitcher != null)
+        {
+            _modelSwitcher.ModelChanged -= OnExtruderModelChanged;
+        }
 
         _modelSwitcher = FindObjectOfType<ExtruderModelSwitcher>(true);
         if (_modelSwitcher != null)
@@ -188,7 +194,7 @@ public class Recalculates : MonoBehaviour
         }
     }
 
-    void OnDestroy()
+    void OnDisable()
     {
         if (_modelSwitcher != null)
         {
@@ -196,14 +202,44 @@ public class Recalculates : MonoBehaviour
         }
     }
 
+    void Start()
+    {
+        _entrPanel.OnChangeVal += EntrPanelOnChangeVal;
+
+        // Синхронизация на случай, если переключатель уже применил модель до Start().
+        if (_modelSwitcher != null)
+        {
+            OnExtruderModelChanged(_modelSwitcher.IsDualModel);
+        }
+    }
+
     private void OnExtruderModelChanged(bool isDual)
     {
         UpdateModelDependentLabels(isDual);
         ApplyWidgetsForModel(isDual);
+        ResetResultValues(isDual);
         if (_qdAdapter.initData != null)
         {
             UpdateScenarioValues(_qdAdapter.initData.train, isDual);
         }
+        else
+        {
+            ResetScenarioValues(isDual);
+        }
+    }
+
+    private void ResetResultValues(bool isDual)
+    {
+        ClearResText(_resText, false, !isDual);
+        ClearResText(_resTextInstructor, false, !isDual);
+    }
+
+    private void ResetScenarioValues(bool isDual)
+    {
+        if (_scenarioLabel == null) return;
+        _scenarioLabel.text = isDual
+            ? $"{0f:f2}\n{0f:f2}\n{0f:f2}"
+            : $"{0f:f2}\n{0f:f2}\n{0f:f2}\n{0f:f2}";
     }
 
     public void SetInitData()
@@ -367,10 +403,12 @@ public class Recalculates : MonoBehaviour
         SetActive(_FsTrendGraphInstructor, !isDual);
     }
 
-    private const string StudentResultSingle = "G\nId\nFs\nDmix";
-    private const string StudentResultDual = "G\nId\nDmix";
-    private const string InstructorResultSingle = "G\nId\nFs\nDmix\ndE";
-    private const string InstructorResultDual = "G\nId\nDmix\ndE";
+    private const string InstructorResultSingle = "G\nId\nFs\nDmix";
+    private const string InstructorResultDual = "G\nId\nDmix";
+    private const string StudentResultSingle = InstructorResultSingle;
+    private const string StudentResultDual = InstructorResultDual;
+    private const string EqualsSingle = "=\n=\n=\n=";
+    private const string EqualsDual = "=\n=\n=";
     private const string ScenarioHeaderSingle = "G<sub>0</sub>\nId<sub>max</sub>\nFs<sub>max</sub>\nDmix<sub>0</sub>";
     private const string ScenarioHeaderDual = "G<sub>0</sub>\nId<sub>max</sub>\nDmix<sub>0</sub>";
 
@@ -414,10 +452,17 @@ public class Recalculates : MonoBehaviour
     // Детерминированное обновление подписей по явным ссылкам.
     private void UpdateModelDependentLabels(bool isDual)
     {
+        string equals = isDual ? EqualsDual : EqualsSingle;
         if (_resLabel != null)
             _resLabel.text = isDual ? StudentResultDual : StudentResultSingle;
         if (_resLabelInstructor != null)
             _resLabelInstructor.text = isDual ? InstructorResultDual : InstructorResultSingle;
+        if (_resEquals != null)
+            _resEquals.text = equals;
+        if (_resEqualsInstructor != null)
+            _resEqualsInstructor.text = equals;
+        if (_scenarioEquals != null)
+            _scenarioEquals.text = equals;
         if (_scenarioHeaderLabel != null)
             _scenarioHeaderLabel.text = isDual ? ScenarioHeaderDual : ScenarioHeaderSingle;
         if (_scenarioTargetsLabel != null)
@@ -458,7 +503,7 @@ public class Recalculates : MonoBehaviour
     void Clear(bool includeFs)
     {
         ClearResText(_resText, false, includeFs);
-        ClearResText(_resTextInstructor, true, includeFs);
+        ClearResText(_resTextInstructor, false, includeFs);
 
         ClearGraph(_GTrendGraph);
         ClearGraph(_IdTrendGraph);
@@ -495,13 +540,11 @@ public class Recalculates : MonoBehaviour
     {
         if (text == null) return;
 
-        string result = $"{0:f2}\n" +
-                        $"{0:f2}\n";
-        if (withFs)
-            result += $"{0:f2}\n";
-        result += $"{0:f2}\n" +
-                  (withDiff ? $"{0:f2}" : string.Empty);
-        text.text = result;
+        var lines = new List<string> { $"{0:f2}", $"{0:f2}" };
+        if (withFs) lines.Add($"{0:f2}");
+        lines.Add($"{0:f2}");
+        if (withDiff) lines.Add($"{0:f2}");
+        text.text = string.Join("\n", lines);
     }
 
     private static void ShowResText(TMP_Text text, float g, float id, float fs, float y,
@@ -509,13 +552,11 @@ public class Recalculates : MonoBehaviour
     {
         if (text == null) return;
 
-        string result = $"{g:f2}\n" +
-                        $"{id:f2}\n";
-        if (includeFs)
-            result += $"{fs:f2}\n";
-        result += $"{y:f2}\n" +
-                  (diff.HasValue ? $"{diff.Value:f2}" : string.Empty);
-        text.text = result;
+        var lines = new List<string> { $"{g:f2}", $"{id:f2}" };
+        if (includeFs) lines.Add($"{fs:f2}");
+        lines.Add($"{y:f2}");
+        if (diff.HasValue) lines.Add($"{diff.Value:f2}");
+        text.text = string.Join("\n", lines);
     }
 
     private static void ClearGraph(WindowGraph graph)
@@ -675,7 +716,7 @@ public class Recalculates : MonoBehaviour
 
         /// Показатели качества процесса: id = Id, y = Dmix; Fs только для Single.
         ShowResText(_resText, g, id, fs, y, !isDual);
-        ShowResText(_resTextInstructor, g, id, fs, y, !isDual, diff >= 0 ? diff : (float?)null);
+        ShowResText(_resTextInstructor, g, id, fs, y, !isDual);
 
         /// Графики P(Z), T(Z) и степень заполнения X
         if (isDual)

@@ -162,7 +162,8 @@ public static class ColorUiBuilder
         if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
     }
 
-    // В блоке инструктора добавляем пятую строку к подписи G / Id / Fs / Dmix.
+    // В блоке инструктора подпись показателей содержит только G / Id / Fs / Dmix,
+    // без строки dE (dE остаётся во вкладке «Цвет»).
     static void SetInstructorResultLabel(GameObject root)
     {
         foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true))
@@ -170,9 +171,11 @@ public static class ColorUiBuilder
             string value = text.text.Replace("\r", "").TrimEnd();
             if (value == "G\nId\nFs\nDmix" || value.StartsWith("G\nId\nFs\nDmix\n") ||
                 value == "G\nMVUL\nFs\nSSDS" || value.StartsWith("G\nMVUL\nFs\nSSDS\n") ||
-                value == "G\nId\nFs\nIs" || value.StartsWith("G\nId\nFs\nIs\n"))
+                value == "G\nId\nFs\nIs" || value.StartsWith("G\nId\nFs\nIs\n") ||
+                value == "G\nId\nFs\nDmix\ndE" || value == "G\nId\nFs\nIs\ndE" ||
+                value == "G\nMVUL\nFs\nSSDS\ndE")
             {
-                text.text = "G\nId\nFs\nDmix\ndE";
+                text.text = "G\nId\nFs\nDmix";
                 ApplyFont(text, "Assets/Scenes/Fonts/times-new-roman SDF.asset");
                 EditorUtility.SetDirty(text);
                 return;

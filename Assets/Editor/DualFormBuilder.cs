@@ -32,9 +32,10 @@ public static class DualFormBuilder
         public string Label;
         public string Desc;
         public double Default;
-        public Spec(string name, Kind kind, string label, string desc, double def = 0)
+        public string[] Options;
+        public Spec(string name, Kind kind, string label, string desc, double def = 0, string[] options = null)
         {
-            Name = name; Kind = kind; Label = label; Desc = desc; Default = def;
+            Name = name; Kind = kind; Label = label; Desc = desc; Default = def; Options = options;
         }
     }
 
@@ -42,31 +43,31 @@ public static class DualFormBuilder
 
     static readonly Spec[] BarrelSpecs =
     {
-        new Spec("L_sec",    Kind.Double, "L",     "Длина секции, мм.", 600),
-        new Spec("Del_k_",   Kind.Double, "Delta", "Толщина теплопередающей стенки, мм.", 15),
-        new Spec("T_W_k_",   Kind.Double, "T",     "Температура корпуса, ºC.", 90),
-        new Spec("Al_W_k_",  Kind.Double, "Al",    "Коэффициент теплоотдачи, Вт/(м<sup>2</sup>∙ºC).", 350),
+        new Spec("L_sec",    Kind.Double, "L",     "Длина, мм", 600),
+        new Spec("Del_k_",   Kind.Double, "Delta", "Толщина теплопередающей стенки, мм", 15),
+        new Spec("T_W_k_",   Kind.Double, "Tb",    "Температура зоны, ºC", 90),
+        new Spec("Al_W_k_",  Kind.Double, "Al",    "Коэффициент теплоотдачи к теплоносителю, Вт/(м<sup>2</sup>∙ºC)", 350),
         new Spec("a_W_k_",   Kind.Double, "a",     "Температуропроводность, м<sup>2</sup>/с ∙10<sup>8</sup>.", 1.4e-7),
-        new Spec("Lam_W_k_", Kind.Double, "Lam",   "Теплопроводность, Вт/(м·ºC).", 0.6),
-        new Spec("Q_W_k_",   Kind.Double, "Q",     "Объёмный расход теплоносителя, дм<sup>3</sup>/мин.", 2),
+        new Spec("Lam_W_k_", Kind.Double, "Lam",   "Теплопроводность теплоносителя, Вт/(м·ºC)", 0.6),
+        new Spec("Q_W_k_",   Kind.Double, "Q",     "Расход потока теплоносителя, дм<sup>3</sup>/мин", 2),
     };
 
     // Второй шнек: поля геометрии элемента (как у одношнековой формы).
     static readonly Spec[] Screw2Specs =
     {
-        new Spec("S_Type",   Kind.DropDown, "Type",     "Тип секции."),
+        new Spec("S_Type",   Kind.DropDown, "Flights",  "Наличие нарезки", 0, new[] { "С нарезкой", "Гладкий (без нарезки)" }),
         new Spec("Monolit",  Kind.Int,      "Monolit",  "Признак монолитности (1) или рыхлости (0).", 1),
-        new Spec("n_Line",   Kind.Int,      "i",        "Число заходов нарезки.", 1),
-        new Spec("D_st",     Kind.Double,   "D_start",  "Внутренний диаметр корпуса в начале секции, мм.", 90),
-        new Spec("D_fin",    Kind.Double,   "D_final",  "Внутренний диаметр корпуса в конце секции, мм.", 90),
-        new Spec("L_sect",   Kind.Double,   "L",        "Длина секции, мм.", 700),
-        new Spec("step_",    Kind.Double,   "Step",     "Шаг нарезки, мм.", 90),
-        new Spec("H_st",     Kind.Double,   "H_start",  "Глубина канала в начале секции, мм.", 12),
-        new Spec("H_fin",    Kind.Double,   "H_final",  "Глубина канала в конце секции, мм.", 10),
-        new Spec("e_st",     Kind.Double,   "e_start",  "Толщина гребня нарезки в начале секции, мм.", 15),
-        new Spec("e_fin",    Kind.Double,   "e_final",  "Толщина гребня нарезки в конце секции, мм.", 15),
-        new Spec("delta",    Kind.Double,   "delta",    "Радиальный зазор, мм.", 0.1),
-        new Spec("W_a",      Kind.Double,   "W_cut",    "Ширина прорези в нарезке, мм.", 3),
+        new Spec("n_Line",   Kind.Int,      "i",        "Число заходов нарезки", 1),
+        new Spec("D_st",     Kind.Double,   "D_start",  "Внутренний диаметр корпуса в начале элемента, мм", 90),
+        new Spec("D_fin",    Kind.Double,   "D_final",  "Внутренний диаметр корпуса в конце элемента, мм", 90),
+        new Spec("L_sect",   Kind.Double,   "L",        "Длина, мм", 700),
+        new Spec("step_",    Kind.Double,   "Step",     "Шаг нарезки, мм", 90),
+        new Spec("H_st",     Kind.Double,   "H_start",  "Глубина канала на входе, мм", 12),
+        new Spec("H_fin",    Kind.Double,   "H_final",  "Глубина канала на выходе, мм", 10),
+        new Spec("e_st",     Kind.Double,   "e_start",  "Толщина витков нарезки в начале, мм", 15),
+        new Spec("e_fin",    Kind.Double,   "e_final",  "Толщина витков нарезки в конце, мм", 15),
+        new Spec("delta",    Kind.Double,   "delta",    "Радиальный зазор между корпусом и нарезкой, мм", 0.1),
+        new Spec("W_a",      Kind.Double,   "W_cut",    "Общая ширина осевых прорезей в нарезке, мм", 3),
     };
 
     // Первый шнек: те же поля плюс Q1/Q2 для каждого элемента.
@@ -78,60 +79,60 @@ public static class DualFormBuilder
 
     static readonly Spec[] DieSpecs =
     {
-        new Spec("n_cykle", Kind.Int,    "k_integer", "Число циклов интегрирования в пределах секции.", 150),
-        new Spec("L_sect",  Kind.Double, "L",         "Длина участка, мм.", 300),
-        new Spec("W_st",    Kind.Double, "W_start",   "Ширина канала в начале секции, мм.", 80),
-        new Spec("W_fin",   Kind.Double, "W_final",   "Ширина канала в конце секции, мм.", 100),
-        new Spec("H_st",    Kind.Double, "H_start",   "Высота канала в начале секции, мм.", 80),
-        new Spec("H_fin",   Kind.Double, "H_final",   "Высота канала в конце секции, мм.", 8),
-        new Spec("T_up",    Kind.Double, "T_up",      "Температура верхней стенки канала, ºC.", 90),
-        new Spec("T_dn",    Kind.Double, "T_dn",      "Температура нижней стенки канала, ºC.", 90),
+        new Spec("n_cykle", Kind.Int,    "k_integer", "Количество шагов расчета в пределах участка", 150),
+        new Spec("L_sect",  Kind.Double, "L",         "Длина, мм", 300),
+        new Spec("W_st",    Kind.Double, "W_start",   "Ширина канала в начале участка, мм", 80),
+        new Spec("W_fin",   Kind.Double, "W_final",   "Ширина канала в конце участка, мм", 100),
+        new Spec("H_st",    Kind.Double, "H_start",   "Высота канала в начале участка, мм", 80),
+        new Spec("H_fin",   Kind.Double, "H_final",   "Высота канала в конце участка, мм", 8),
+        new Spec("T_up",    Kind.Double, "T_up",      "Температура верхней стенки канала, ºC", 90),
+        new Spec("T_dn",    Kind.Double, "T_dn",      "Температура нижней стенки канала, ºC", 90),
     };
 
     // Полное обозначение (как в одношнековой форме) — строка «Lam_bar» в блоке корпуса.
     static readonly Spec[] BarrelDataSpecs =
     {
-        new Spec("Lam_k", Kind.Double, "Lam_bar", "Теплопроводность материала корпуса, Вт/(м ∙ ºC).", 45.4),
+        new Spec("Lam_k", Kind.Double, "Lam_bar", "Теплопроводность материала, Вт/(м∙ºC)", 45.4),
     };
 
     // Теплофизика шнеков. Обозначения и описания — как у одношнекового шнека
     // (T_screw/Delta_s/Al_med/T_med/a_med/Lam_med/Q_med), только разложены по блокам.
     static readonly Spec[] Screw1DataSpecs =
     {
-        new Spec("N_",       Kind.Double, "N",         "Частота вращения, об/мин.", 10),
-        new Spec("Lam_s",    Kind.Double, "Lam_scr",   "Теплопроводность материала шнека, <size=70%>Вт/(м ∙ ºC).", 45.4),
-        new Spec("T_scr",    Kind.Double, "T_screw",   "(при 1)  Температура шнека, ºC.", 0),
-        new Spec("Del_s",    Kind.Double, "Delta_s",   "(2) Толщина теплопередающей стенки шнека, мм.", 10),
-        new Spec("Al_W_s",   Kind.Double, "Al_med",    "(2) Коэффициент теплоотдачи теплоносителя, Вт/(м<sup>2</sup> ∙ ºC).", 0.1),
-        new Spec("T_W_s",    Kind.Double, "T_med",     "(2) Температура теплоносителя в полости шнека, ºC.", 90),
-        new Spec("a_W",      Kind.Double, "a_med",     "(2) Его температуропроводность, м<sup>2</sup>/с ∙10<sup>8</sup>.", 2e-5),
-        new Spec("Lam_W",    Kind.Double, "Lam_med",   "(2) Его теплопроводность, Вт/(м∙ ºC).", 0.026),
-        new Spec("Q_W_s",    Kind.Double, "Q_med",     "(2) Его объёмный расход, дм<sup>3</sup>/(мин).", 2),
-        new Spec("n_Integr", Kind.Int,    "n_Integr",  "Число циклов интегрирования вдоль оси шнека.", 250),
+        new Spec("N_",       Kind.Double, "N",         "Частота вращения, об/мин", 10),
+        new Spec("Lam_s",    Kind.Double, "Lam_scr",   "Теплопроводность материала, Вт/(м∙ºC)", 45.4),
+        new Spec("T_scr",    Kind.Double, "T_screw",   "Температура шнека, ºC", 0),
+        new Spec("Del_s",    Kind.Double, "Delta_s",   "Толщина теплопередающей стенки, мм", 10),
+        new Spec("Al_W_s",   Kind.Double, "Al_med",    "Коэффициент теплоотдачи к теплоносителю, Вт/(м<sup>2</sup>∙ºC)", 0.1),
+        new Spec("T_W_s",    Kind.Double, "T_med",     "Температура теплоносителя, ºC", 90),
+        new Spec("a_W",      Kind.Double, "a_med",     "Температуропроводность, м<sup>2</sup>/с ∙10<sup>8</sup>.", 2e-5),
+        new Spec("Lam_W",    Kind.Double, "Lam_med",   "Теплопроводность теплоносителя, Вт/(м∙ºC)", 0.026),
+        new Spec("Q_W_s",    Kind.Double, "Q_med",     "Расход потока теплоносителя, дм<sup>3</sup>/мин", 2),
+        new Spec("n_Integr", Kind.Int,    "n_Integr",  "Количество шагов расчета по длине нарезанной секции шнека", 250),
     };
 
     static readonly Spec[] Screw2DataSpecs =
     {
-        new Spec("Del_s_a",   Kind.Double, "Delta_s",  "(2) Толщина теплопередающей стенки шнека, мм.", 10),
-        new Spec("Al_W_s_a",  Kind.Double, "Al_med",   "(2) Коэффициент теплоотдачи теплоносителя, Вт/(м<sup>2</sup> ∙ ºC).", 0.1),
-        new Spec("T_W_s_a",   Kind.Double, "T_med",    "(2) Температура теплоносителя в полости шнека, ºC.", 90),
-        new Spec("a_W_a",     Kind.Double, "a_med",    "(2) Его температуропроводность, м<sup>2</sup>/с ∙10<sup>8</sup>.", 2e-5),
-        new Spec("Lam_W_a",   Kind.Double, "Lam_med",  "(2) Его теплопроводность, Вт/(м∙ ºC).", 0.026),
-        new Spec("Q_W_s_a",   Kind.Double, "Q_med",    "(2) Его объёмный расход, дм<sup>3</sup>/(мин).", 2),
+        new Spec("Del_s_a",   Kind.Double, "Delta_s",  "Толщина теплопередающей стенки, мм", 10),
+        new Spec("Al_W_s_a",  Kind.Double, "Al_med",   "Коэффициент теплоотдачи к теплоносителю, Вт/(м<sup>2</sup>∙ºC)", 0.1),
+        new Spec("T_W_s_a",   Kind.Double, "T_med",    "Температура теплоносителя, ºC", 90),
+        new Spec("a_W_a",     Kind.Double, "a_med",    "Температуропроводность, м<sup>2</sup>/с ∙10<sup>8</sup>.", 2e-5),
+        new Spec("Lam_W_a",   Kind.Double, "Lam_med",  "Теплопроводность теплоносителя, Вт/(м∙ºC)", 0.026),
+        new Spec("Q_W_s_a",   Kind.Double, "Q_med",    "Расход потока теплоносителя, дм<sup>3</sup>/мин", 2),
     };
 
     static readonly Spec[] PolymerDualSpecs =
     {
-        new Spec("T0_",      Kind.Double, "T0",       "Температура приведения, ºC.", 90),
-        new Spec("Mu0_max",  Kind.Double, "Mu0",      "Коэффициент консистенции при T = T0, кПа·с<sup>n</sup>.", 90),
-        new Spec("b_",       Kind.Double, "B",        "Степень влияния температуры на вязкость расплава, ºC<sup>-1</sup>.", 0.02),
-        new Spec("m_",       Kind.Double, "n",        "Индекс течения.", 0.15),
-        new Spec("Ro_",      Kind.Double, "Ro",       "Плотность расплава полимера, кг/м<sup>3</sup>.", 1250),
-        new Spec("T_St",     Kind.Double, "T_start",  "Начальная температура полимера, ºC.", 60),
-        new Spec("a_T_",     Kind.Double, "a",        "Температуропроводность, м<sup>2</sup>/с.  ·10<sup>8</sup>.", 1.8e-7),
-        new Spec("Lam_T_",   Kind.Double, "Lambda",   "Теплопроводность, Вт/(м· ºC).", 0.24),
-        new Spec("Al_kor",   Kind.Double, "Alpha_b",  "Коэффициент теплоотдачи расплава к корпусу, Вт/(м<sup>2</sup>∙ ºC).", 100),
-        new Spec("Al_scr",   Kind.Double, "Alpha_s",  "Коэффициент теплоотдачи расплава к экструдеру, Вт/(м<sup>2</sup>∙ ºC).", 100),
+        new Spec("T0_",      Kind.Double, "T0",       "Температура приведения, ºC", 90),
+        new Spec("Mu0_max",  Kind.Double, "Mu0",      "Коэффициент консистенции при температуре приведения, кПа·с<sup>n</sup>", 90),
+        new Spec("b_",       Kind.Double, "B",        "Температурный коэффициент вязкости, ºC<sup>-1</sup>", 0.02),
+        new Spec("m_",       Kind.Double, "n",        "Индекс течения расплава", 0.15),
+        new Spec("Ro_",      Kind.Double, "Ro",       "Плотность расплава, кг/м<sup>3</sup>", 1250),
+        new Spec("T_St",     Kind.Double, "T_start",  "Температура полимера на входе в экструдер, ºC", 60),
+        new Spec("a_T_",     Kind.Double, "a",        "·10<sup>-8</sup>   Температуропроводность, м<sup>2</sup>/с", 1.8e-7),
+        new Spec("Lam_T_",   Kind.Double, "Lambda",   "Теплопроводность, Вт/(м·ºC)", 0.24),
+        new Spec("Al_kor",   Kind.Double, "Alpha_b",  "Коэффициент теплоотдачи к корпусу, Вт/(м<sup>2</sup>∙ºC)", 100),
+        new Spec("Al_scr",   Kind.Double, "Alpha_s",  "Коэффициент теплоотдачи к шнеку, Вт/(м<sup>2</sup>∙ºC)", 100),
         new Spec("T_ini",    Kind.Double, "T_ini",    "Температура начала термодеструкции, ºC.", 30),
         new Spec("T_eqv",    Kind.Double, "T_eqv",    "Температура эквивалентного режима термодеструкции, ºC.", 151),
         new Spec("t_in_eq",  Kind.Double, "t_in_eq",  "Индукционное эквивалентное время термодеструкции, с.", 40),
@@ -385,23 +386,23 @@ public static class DualFormBuilder
         var dualPanel = dualPanelGo.transform;
 
         var blockBarrel = BuildDualBlock(Child(extruderPanel, "Body").gameObject, dualPanel, "Block_Barrel",
-            "Корпус", "BarrelConfigurationDual", "Тип корпуса", "Тип корпуса двухшнекового экструдера",
-            BarrelDataSpecs, "DATA_Dual", "Секции корпуса",
+            "Корпус", "BarrelConfigurationDual", "Name", "Наименование",
+            BarrelDataSpecs, "DATA_Dual", "Тепловые зоны корпуса",
             "BarrelConfigurationDual", BarrelSpecs, "BarrelSectionDual", 340, null, ddTemplate, rowAsset);
 
         var blockDie = BuildDualBlock(Child(extruderPanel, "Head").gameObject, dualPanel, "Block_Die",
-            "Головка", "DieConfigurationDual", "Тип головки", "Тип головки двухшнекового экструдера",
-            null, null, "Секции головки",
+            "Формующая головка", "DieConfigurationDual", "Type", "Тип",
+            null, null, "Участки канала головки",
             "DieConfigurationDual", DieSpecs, "DieElementDual", 380, null, ddTemplate, rowAsset);
 
         var blockScrew1 = BuildDualBlock(Child(extruderPanel, "Right").gameObject, dualPanel, "Block_Screw1",
-            "Шнек 1", "ScrewConfigurationDual", "Тип шнека 1", "Первый шнек двухшнекового экструдера",
-            Screw1DataSpecs, "DATA_Dual", "Секции шнека 1",
+            "Шнек 1", "ScrewConfigurationDual", "Name", "Наименование",
+            Screw1DataSpecs, "DATA_Dual", "Элементы шнека",
             "ScrewConfigurationDual", Screw1Specs, "ScrewElementDual", 620, null, ddTemplate, rowAsset);
 
         var blockScrew2 = BuildDualBlock(Child(extruderPanel, "Right").gameObject, dualPanel, "Block_Screw2",
-            "Шнек 2", "ScrewConfigurationDual_a", "Тип шнека 2", "Второй шнек двухшнекового экструдера",
-            Screw2DataSpecs, "DATA_Dual", "Секции шнека 2",
+            "Шнек 2", "ScrewConfigurationDual_a", "Name", "Наименование",
+            Screw2DataSpecs, "DATA_Dual", "Элементы шнека",
             "ScrewConfigurationDual_a", Screw2Specs, "ScrewElementDual", 620, ScrewADefaults, ddTemplate, rowAsset);
 
         float dualHeight = 0;
@@ -413,11 +414,10 @@ public static class DualFormBuilder
         var polDual = UnityEngine.Object.Instantiate(polSrc.gameObject, filmContent, false);
         polDual.name = "PolDual";
         FillGroup(polDual, "DATA_Dual", PolymerDualSpecs, ddTemplate, rowAsset);
-        ERTableUiBuilder.Ensure(polDual);
 
         var polymerDualRow = UnityEngine.Object.Instantiate(polymerRowSrc.gameObject, filmContent, false);
         polymerDualRow.name = "Selector_PolymerDual";
-        WireSelectorRow(polymerDualRow, "PolymerDual", "Полимер", "Тип полимера.",
+        WireSelectorRow(polymerDualRow, "PolymerDual", "Type", "Тип полимера",
             polDual.GetComponent<ValuesGroup>(), null);
         polymerDualRow.transform.SetSiblingIndex(polDual.transform.GetSiblingIndex());
 
@@ -715,7 +715,7 @@ public static class DualFormBuilder
             .FirstOrDefault(c => c != group.transform && c.GetComponentInChildren<DropdownDatas>(true) != null);
         if (secSel != null)
         {
-            WireSelectorRow(secSel.gameObject, sectionSelectorName, "Секция", "Секция из справочника", group, null);
+            WireSelectorRow(secSel.gameObject, sectionSelectorName, "Name", "Наименование", group, null);
         }
 
         // Шаблон строки из самой вкладки — сохраняет ширины колонок одношнековой формы.
@@ -847,6 +847,11 @@ public static class DualFormBuilder
         ApplyTextStyle(textStyle, row);
 
         SetLabel(row, spec.Label, spec.Desc);
+        if (spec.Options != null)
+        {
+            var dd = row.GetComponentInChildren<TMP_Dropdown>(true);
+            if (dd != null) SetDropdownOptions(dd, spec.Options);
+        }
         return row;
     }
 

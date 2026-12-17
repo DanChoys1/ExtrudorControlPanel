@@ -68,7 +68,6 @@ public class CollectData : MonoBehaviour
         InitValuesGroupArray(ref initData.S_K.S, "DieConfiguration");
         initData.S_K.Num_S = initData.S_K.S.Length;
         InitValuesGroup(ref initData.data);
-        initData.vulcan = ReadERTableVulcan("Pol", initData.vulcan);
         initData.data.nS_1 = initData.sect.Count((Types.SECT sec) => sec.S_Type == 1);
         initData.data.nS_2 = initData.sect.Count((Types.SECT sec) => sec.S_Type == 2);
         initData.data.nS_korp = initData.cyl.Count();
@@ -88,7 +87,6 @@ public class CollectData : MonoBehaviour
             initData.s_kDual.S[i].Order = i + 1;
         }
         InitValuesGroup(ref initData.dataDual, "DATA_Dual");
-        initData.vulcanDual = ReadERTableVulcanDual("PolDual", initData.vulcanDual);
         initData.dataDual.nS_1 = initData.sectDual.Count((TypesDual.SECT sec) => sec.S_Type == 1);
         initData.dataDual.nS_2 = initData.sectDual.Count((TypesDual.SECT sec) => sec.S_Type == 2);
         initData.dataDual.nS_1a = initData.sect_aDual.Count((TypesDual.SECT_a sec) => sec.S_Type == 1);
@@ -145,82 +143,6 @@ public class CollectData : MonoBehaviour
         SetValuesGroup(initData.dataDual, "DATA_Dual");
         SetValuesGroup(initData.dop_dataDual, "DOP_DATADual");
         SetValuesGroup(initData.datDual, "FluxDataDual");
-
-        SetERTableVulcan("Pol", ERTableData.FromArrays(initData.vulcan.n_inter, initData.vulcan.t_eq_int, initData.vulcan.E_R_int));
-        SetERTableVulcan("PolDual", ERTableData.FromArrays(initData.vulcanDual.n_inter, initData.vulcanDual.t_eq_int, initData.vulcanDual.E_R_int));
-    }
-
-    private ERTableValue FindERTable(string ownerName)
-    {
-        foreach (var table in GetComponentsInChildren<ERTableValue>(true))
-        {
-            if (table == null) continue;
-            Transform parent = table.transform.parent;
-            if (parent != null && parent.name == ownerName)
-                return table;
-        }
-        return null;
-    }
-
-    private Types.VULCAN ReadERTableVulcan(string ownerName, Types.VULCAN fallback)
-    {
-        ERTableValue table = FindERTable(ownerName);
-        ERTableData data = table != null ? ERTableData.FromObject(table.Val) : null;
-        if (data == null || data.items == null || data.items.Count == 0)
-            data = ERTableData.CreateDefault();
-
-        var sorted = data.items.Where(i => i != null).OrderBy(i => i.t_eq_int).ToList();
-        if (sorted.Count == 0) sorted = ERTableData.CreateDefault().items;
-
-        int n = sorted.Count;
-        fallback.n_inter = n;
-        fallback.i_int = new int[n + 1];
-        fallback.t_eq_int = new double[n + 1];
-        fallback.E_R_int = new double[n + 1];
-        fallback.i_int[0] = 0;
-        fallback.t_eq_int[0] = 0;
-        fallback.E_R_int[0] = 0;
-        for (int k = 1; k <= n; k++)
-        {
-            fallback.i_int[k] = k;
-            fallback.t_eq_int[k] = sorted[k - 1].t_eq_int;
-            fallback.E_R_int[k] = sorted[k - 1].e_r_int;
-        }
-        return fallback;
-    }
-
-    private TypesDual.VULCAN ReadERTableVulcanDual(string ownerName, TypesDual.VULCAN fallback)
-    {
-        ERTableValue table = FindERTable(ownerName);
-        ERTableData data = table != null ? ERTableData.FromObject(table.Val) : null;
-        if (data == null || data.items == null || data.items.Count == 0)
-            data = ERTableData.CreateDefault();
-
-        var sorted = data.items.Where(i => i != null).OrderBy(i => i.t_eq_int).ToList();
-        if (sorted.Count == 0) sorted = ERTableData.CreateDefault().items;
-
-        int n = sorted.Count;
-        fallback.n_inter = n;
-        fallback.i_int = new int[n + 1];
-        fallback.t_eq_int = new double[n + 1];
-        fallback.E_R_int = new double[n + 1];
-        fallback.i_int[0] = 0;
-        fallback.t_eq_int[0] = 0;
-        fallback.E_R_int[0] = 0;
-        for (int k = 1; k <= n; k++)
-        {
-            fallback.i_int[k] = k;
-            fallback.t_eq_int[k] = sorted[k - 1].t_eq_int;
-            fallback.E_R_int[k] = sorted[k - 1].e_r_int;
-        }
-        return fallback;
-    }
-
-    private void SetERTableVulcan(string ownerName, ERTableData data)
-    {
-        ERTableValue table = FindERTable(ownerName);
-        if (table != null)
-            table.Val = data;
     }
 
     // Помощники для внешних систем (3D-панель): находят элементы формы даже

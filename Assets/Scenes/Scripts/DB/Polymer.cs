@@ -14,7 +14,6 @@ namespace Database
             Films = new HashSet<Film>();
             MathModelCoefficientValues = new HashSet<MathModelCoefficientValue>();
             PolymerParametrValues = new HashSet<PolymerParametrValue>();
-            ERIntervals = new HashSet<ERInterval>();
         }
 
         public long Id { get; set; }
@@ -50,6 +49,5 @@ namespace Database
         public virtual ICollection<Film> Films { get; set; }
         public virtual ICollection<MathModelCoefficientValue> MathModelCoefficientValues { get; set; }
         public virtual ICollection<PolymerParametrValue> PolymerParametrValues { get; set; }
-        public virtual ICollection<ERInterval> ERIntervals { get; set; }
     }
 }
