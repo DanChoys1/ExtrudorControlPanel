@@ -170,10 +170,8 @@ public static class ColorUiBuilder
         {
             string value = text.text.Replace("\r", "").TrimEnd();
             if (value == "G\nId\nFs\nDmix" || value.StartsWith("G\nId\nFs\nDmix\n") ||
-                value == "G\nMVUL\nFs\nSSDS" || value.StartsWith("G\nMVUL\nFs\nSSDS\n") ||
                 value == "G\nId\nFs\nIs" || value.StartsWith("G\nId\nFs\nIs\n") ||
-                value == "G\nId\nFs\nDmix\ndE" || value == "G\nId\nFs\nIs\ndE" ||
-                value == "G\nMVUL\nFs\nSSDS\ndE")
+                value == "G\nId\nFs\nDmix\ndE" || value == "G\nId\nFs\nIs\ndE")
             {
                 text.text = "G\nId\nFs\nDmix";
                 ApplyFont(text, "Assets/Scenes/Fonts/times-new-roman SDF.asset");

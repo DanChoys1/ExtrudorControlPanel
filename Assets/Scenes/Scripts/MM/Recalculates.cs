@@ -1171,15 +1171,32 @@ public class Recalculates : MonoBehaviour
 
             if (intervals.Count == 0) return (Vector3.zero, Color.gray, -1f);
 
-            ColorInterval current = intervals
-                .Where(i => i.MaxDelE > id && i.MinDelE <= id)
+            var normal = intervals
+                .Where(i => !i.IsBaseColor)
                 .OrderBy(i => i.MinDelE)
-                .FirstOrDefault();
+                .ThenBy(i => i.MaxDelE)
+                .ToList();
 
-            if (current == null) return (Vector3.zero, Color.gray, -1f);
+            if (normal.Count == 0) return (Vector3.zero, Color.gray, -1f);
+
+            ColorInterval current;
+            if (id >= normal[normal.Count - 1].MaxDelE)
+            {
+                // Включая Id = 100 и Id > 100 — последний (сильно деструктированный) интервал.
+                current = normal[normal.Count - 1];
+            }
+            else if (id < normal[0].MinDelE)
+            {
+                current = normal[0];
+            }
+            else
+            {
+                current = normal.FirstOrDefault(i => i.MinDelE <= id && id < i.MaxDelE)
+                          ?? normal[normal.Count - 1];
+            }
 
             ColorInterval baseInterval = intervals.FirstOrDefault(i => i.IsBaseColor)
-                                         ?? intervals.OrderBy(i => i.MinDelE).First();
+                                         ?? normal[0];
 
             Vector3 lab = new Vector3(current.L, current.a, current.b);
             Vector3 baseLab = new Vector3(baseInterval.L, baseInterval.a, baseInterval.b);

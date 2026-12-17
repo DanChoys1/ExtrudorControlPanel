@@ -220,7 +220,7 @@ namespace Program
 
             if (SSDS_Debug)
             {
-                UnityEngine.Debug.Log($"[SSDS] start alpha={i_Alfa}");
+                UnityEngine.Debug.Log($"[Dmix] start alpha={i_Alfa}");
             }
         }
 
@@ -242,7 +242,7 @@ namespace Program
 
                 if (SSDS_Debug)
                 {
-                    UnityEngine.Debug.Log($"[SSDS] alpha={idx} legacy={SSDS:F1} fixed={SSDS_Fixed:F1} exact={SSDS_Exact:F1}");
+                    UnityEngine.Debug.Log($"[Dmix] alpha={idx} legacy={SSDS:F1} fixed={SSDS_Fixed:F1} exact={SSDS_Exact:F1}");
                 }
             }
         }

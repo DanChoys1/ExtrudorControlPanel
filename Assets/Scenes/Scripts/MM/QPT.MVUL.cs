@@ -66,7 +66,7 @@ namespace Program
             mvulDTime = 0;
             mvulER = 0;
             if (MVUL_Debug)
-                UnityEngine.Debug.Log($"[MVUL] start alpha={i_Alfa}");
+                UnityEngine.Debug.Log($"[Id] start alpha={i_Alfa}");
         }
 
         // ---------------------------------------------------------------------
@@ -146,9 +146,9 @@ namespace Program
             if (MVUL_Debug)
             {
                 UnityEngine.Debug.Log(
-                    $"[MVUL] alpha={idx} timeEqv={mvulTimeEqv:F4} " +
+                    $"[Id] alpha={idx} timeEqv={mvulTimeEqv:F4} " +
                     $"time={mvulTime:F4} vol/Qm={(Math.Abs(Q_M) > 1e-30 ? Volume / Q_M : 0):F4} " +
-                    $"MVUL={MVUL[idx]:F2}%");
+                    $"Id={MVUL[idx]:F2}%");
             }
         }
 

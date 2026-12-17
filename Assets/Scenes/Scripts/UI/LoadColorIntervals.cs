@@ -44,7 +44,12 @@ public class LoadColorIntervals : MonoBehaviour
         if (film is null) return;
 
         maxDelE.Val = film.MaxDelE;
-        var intervals = ctx.ColorIntervals.Where(ci => ci.FilmId == film.Id).AsNoTracking().ToList();
+        var intervals = ctx.ColorIntervals
+            .Where(ci => ci.FilmId == film.Id)
+            .OrderBy(ci => ci.MinDelE)
+            .ThenBy(ci => ci.MaxDelE)
+            .AsNoTracking()
+            .ToList();
 
         foreach (var interval in intervals)
         {

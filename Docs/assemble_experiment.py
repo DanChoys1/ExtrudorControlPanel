@@ -70,6 +70,6 @@ rows = [
 csv_path = os.path.join(out, 'experiment_data.csv')
 with open(csv_path, 'w', newline='', encoding='utf-8-sig') as f:
     w = csv.writer(f, delimiter=';')
-    w.writerow(['Сценарий', 'Модель', 'Время', 'N, об/мин', 'Tb1, °C', 'Tb2, °C', 'Tb3, °C', 'G, кг/ч', 'MVUL, %', 'Fs', 'SSDS'])
+    w.writerow(['Сценарий', 'Модель', 'Время', 'N, об/мин', 'Tb1, °C', 'Tb2, °C', 'Tb3, °C', 'G, кг/ч', 'Id, %', 'Fs', 'Dmix'])
     w.writerows(rows)
 print(csv_path)
